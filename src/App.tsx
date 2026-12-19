@@ -58,6 +58,9 @@ import {
   ShoppingBag,
   Star,
   Award,
+  GraduationCap,
+  PenLine,
+  Lightbulb,
   Download,
   Share2,
   ImagePlus,
@@ -85,6 +88,17 @@ import {
 } from "./handshake";
 import { makePostcard } from "./postcard";
 import { DEMO, storageKey, demoInitialState, demoMemories, feedbackThemes } from "./demoMode";
+import {
+  type YouthState,
+  type ReviewStatus,
+  emptyYouth,
+  demoYouth,
+  trainingModules,
+  recordHosting,
+  approvedStory,
+  ambassadorSummary,
+  today,
+} from "./youth";
 import {
   places,
   businesses as seedBusinesses,
@@ -114,6 +128,7 @@ type Page =
   | "offerings"
   | "business-feedback"
   | "staff"
+  | "ambassador-passport"
   | "admin";
 type Notice = { id: number; message: string; kind?: "success" | "error" };
 const STORAGE = storageKey("beyond-demo-v3");
@@ -376,6 +391,8 @@ function App() {
     | "pass"
     | "reveal"
     | "postcard"
+    | "propose"
+    | "story"
     | null
   >(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -390,6 +407,30 @@ function App() {
   const [visitorCode, setVisitorCode] = useState("7264 1802");
   const [scanCode, setScanCode] = useState("");
   const [beyondId] = useState(() => getOrCreateBeyondId());
+  // Youth layer: ambassador passport and role proposals (this device only, no visitor identities)
+  const YOUTH_KEY = storageKey("beyond-youth");
+  const [youth, setYouth] = useState<YouthState>(() => {
+    try {
+      const raw = localStorage.getItem(YOUTH_KEY);
+      if (raw) return { ...emptyYouth(), ...JSON.parse(raw) };
+    } catch {
+      /* ignore */
+    }
+    return DEMO ? demoYouth() : emptyYouth();
+  });
+  const emptyProposal = {
+    title: "",
+    what: "",
+    why: "",
+    place: "",
+    skills: "",
+    availability: "",
+    under18: false,
+    guardianAware: false,
+  };
+  const [proposalDraft, setProposalDraft] = useState(emptyProposal);
+  const [storyDraft, setStoryDraft] = useState({ stampId: "", story: "", arStory: "" });
+  const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
   const [memories, setMemories] = useState<Memory[]>(() => {
     try {
       const raw = localStorage.getItem(storageKey("beyond-memories"));
@@ -489,10 +530,11 @@ function App() {
   useEffect(() => {
     try {
       localStorage.setItem(storageKey("beyond-memories"), JSON.stringify(memories));
+      localStorage.setItem(YOUTH_KEY, JSON.stringify(youth));
     } catch {
       /* quota handled when saving */
     }
-  }, [memories]);
+  }, [memories, youth]);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
@@ -703,6 +745,7 @@ function App() {
       roles: ["business"],
     },
     { id: "staff", label: "Ambassador desk", ar: "مكتب السفير", icon: QrCode, roles: ["staff"] },
+    { id: "ambassador-passport", label: "Ambassador passport", ar: "جواز السفير", icon: Award, roles: ["staff"] },
     { id: "admin", label: "Admin review", ar: "مراجعة الإدارة", icon: ShieldCheck, roles: ["admin"] },
     {
       id: "profile",
@@ -809,6 +852,29 @@ function App() {
   };
   // Ambassador desk
   const deskAmbassador = ambassadorById(deskAmbassadorId) || ambassadors[0];
+  const storyFor = (id: string) => {
+    const base = encounterStories[id];
+    const own = approvedStory(youth, id);
+    return own && base ? { ...base, story: own.story, arStory: own.arStory || own.story } : base;
+  };
+  const reviewProposal = (id: string, status: ReviewStatus) => {
+    const note = (reviewNotes[id] || "").trim();
+    if (status === "declined" && !note) {
+      notify(t("Please add a short, kind reason before declining.", "يرجى كتابة سبب قصير ولطيف قبل الرفض."), "error");
+      return;
+    }
+    setYouth((s) => ({ ...s, proposals: s.proposals.map((p) => (p.id === id ? { ...p, status, note } : p)) }));
+    notify(status === "approved" ? t("Proposal approved. It now appears on the Youth page.", "تمت الموافقة على المقترح وأصبح ظاهراً في صفحة الشباب.") : t("Proposal declined with your note.", "تم رفض المقترح مع ملاحظتك."));
+  };
+  const reviewStory = (id: string, status: ReviewStatus) => {
+    const note = (reviewNotes[id] || "").trim();
+    if (status === "declined" && !note) {
+      notify(t("Please add a short, kind reason before declining.", "يرجى كتابة سبب قصير ولطيف قبل الرفض."), "error");
+      return;
+    }
+    setYouth((s) => ({ ...s, stories: s.stories.map((x) => (x.id === id ? { ...x, status, note } : x)) }));
+    notify(status === "approved" ? t("Story approved. Visitors now unlock it at this encounter.", "تمت الموافقة على الحكاية وسيفتحها الزوار في هذا اللقاء.") : t("Story returned with your note.", "أُعيدت الحكاية مع ملاحظتك."));
+  };
   const resetDesk = () => {
     setDeskVisitorId("");
     setDeskCode("");
@@ -832,6 +898,7 @@ function App() {
   const issueForVisitor = (stampId: string) => {
     if (!deskVerifiedId) return;
     setDeskIssued({ stampId, code: issueStampCode(deskVerifiedId, stampId, deskAmbassador.id) });
+    setYouth((s) => recordHosting(s, deskAmbassador.id, stampId));
   };
   const deliverOnThisDevice = () => {
     if (!deskIssued) return;
@@ -1375,7 +1442,7 @@ function App() {
                   {nextEncounterId ? (
                     (() => {
                       const amb = ambassadorFor(nextEncounterId);
-                      const story = encounterStories[nextEncounterId];
+                      const story = storyFor(nextEncounterId);
                       return (
                         <>
                           <h2>
@@ -1760,6 +1827,99 @@ function App() {
                   </div>
                 ))}
               </div>
+              <div className="propose-card">
+                <div className="propose-icon">
+                  <Lightbulb size={26} />
+                </div>
+                <div>
+                  <div className="eyebrow">{t("GO BEYOND THE LIST", "ما وراء القائمة")}</div>
+                  <h3>{t("Don't see your idea? Propose your own role.", "لم تجد فكرتك؟ اقترح دورك الخاص.")}</h3>
+                  <p>
+                    {t(
+                      "Tell us what you would do for Liwa Festival and its visitors. An adult supervisor reviews every proposal and replies with a note.",
+                      "أخبرنا بما ستقدمه لمهرجان ليوا وزواره. يراجع مشرف بالغ كل مقترح ويرد بملاحظة.",
+                    )}
+                  </p>
+                </div>
+                <button className="primary-btn" onClick={() => setModal("propose")}>
+                  <Plus size={16} />
+                  {t("Propose a role", "اقترح دوراً")}
+                </button>
+              </div>
+              {youth.proposals.some((p) => p.status === "approved") && (
+                <>
+                  <div className="section-head compact">
+                    <div>
+                      <div className="eyebrow">{t("CREATED BY YOUTH", "من إبداع الشباب")}</div>
+                      <h2>{t("Roles young people proposed", "أدوار اقترحها الشباب")}</h2>
+                    </div>
+                  </div>
+                  <div className="opportunity-list">
+                    {youth.proposals
+                      .filter((p) => p.status === "approved")
+                      .map((p) => (
+                        <div className="opportunity-card youth-made" key={p.id}>
+                          <div className="op-icon">
+                            <Lightbulb size={23} />
+                          </div>
+                          <div className="op-main">
+                            <div className="op-meta">
+                              <span>{t("Youth proposal", "مقترح شبابي")}</span>
+                              <span>·</span>
+                              <span>{p.place}</span>
+                              <span className="status-chip approved">
+                                <BadgeCheck size={12} />
+                                {t("Approved", "معتمد")}
+                              </span>
+                            </div>
+                            <h3>{p.title}</h3>
+                            <p>{p.what}</p>
+                            <small>
+                              <ShieldCheck size={13} />
+                              {p.note || t("Approved by an adult supervisor.", "اعتمده مشرف بالغ.")}
+                            </small>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                </>
+              )}
+              {youth.proposals.length > 0 && (
+                <>
+                  <div className="section-head compact">
+                    <div>
+                      <div className="eyebrow">{t("YOUR PROPOSALS", "مقترحاتك")}</div>
+                      <h2>{t("Where your ideas stand", "أين وصلت أفكارك")}</h2>
+                    </div>
+                  </div>
+                  <div className="review-list">
+                    {youth.proposals.map((p) => (
+                      <div className="review-row" key={p.id}>
+                        <div>
+                          <b>{p.title}</b>
+                          <small>
+                            {p.place} · {p.date}
+                          </small>
+                          {p.note && <p>“{p.note}”</p>}
+                        </div>
+                        <span className={`status-chip ${p.status}`}>
+                          {p.status === "approved"
+                            ? t("Approved", "معتمد")
+                            : p.status === "declined"
+                              ? t("Not approved", "غير معتمد")
+                              : t("Waiting for review", "بانتظار المراجعة")}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="fine-print">
+                    {t(
+                      "Prototype: proposals are saved on this device only. In production they would go to the youth programme's supervisors.",
+                      "نموذج أولي: تُحفظ المقترحات على هذا الجهاز فقط. في الإنتاج تصل إلى مشرفي برنامج الشباب.",
+                    )}
+                  </p>
+                </>
+              )}
             </section>
           )}
           {page === "passport" && (
@@ -2268,6 +2428,7 @@ function App() {
                     localStorage.removeItem(STORAGE);
                     localStorage.removeItem("beyond-demo-v2");
                     localStorage.removeItem(storageKey("beyond-memories"));
+                    localStorage.removeItem(storageKey("beyond-youth"));
                     location.reload();
                   }}
                 >
@@ -2683,7 +2844,7 @@ function App() {
                   <div className="desk-encounters">
                     {[...deskAmbassador.stampIds, ...unassignedStampIds].map((id) => {
                       const st = styledStamp(id);
-                      const story = encounterStories[id];
+                      const story = storyFor(id);
                       return (
                         <button
                           key={id}
@@ -2748,6 +2909,185 @@ function App() {
               </p>
             </section>
           )}
+          {page === "ambassador-passport" &&
+            (() => {
+              const sum = ambassadorSummary(youth, deskAmbassador.id);
+              const myStories = sum.stories;
+              return (
+                <section className="content-section amb-passport">
+                  <div className="amb-cover">
+                    <div className="eyebrow">{t("AMBASSADOR PASSPORT · PRIVATE", "جواز السفير · خاص")}</div>
+                    <h2>{t("A passport made of experience.", "جواز تصنعه التجربة.")}</h2>
+                    <p>
+                      {t(
+                        "Visitors collect people. You collect experience. Only you see this, on this phone, and it never stores visitor names or IDs.",
+                        "الزوار يجمعون الناس، وأنت تجمع التجربة. لا يراه غيرك على هذا الهاتف، ولا يحفظ أسماء الزوار أو معرفاتهم.",
+                      )}
+                    </p>
+                    <div className="amb-id">
+                      <span className="desk-avatar">{deskAmbassador.initial}</span>
+                      <div>
+                        <b>{isAr ? deskAmbassador.ar : deskAmbassador.name}</b>
+                        <small>{isAr ? deskAmbassador.arRole : deskAmbassador.role}</small>
+                      </div>
+                    </div>
+                    <div className="amb-stats">
+                      <div>
+                        <b>{sum.total}</b>
+                        <span>{t("encounters hosted", "لقاءات مستضافة")}</span>
+                      </div>
+                      <div>
+                        <b>{sum.hosted.length}</b>
+                        <span>{t("places", "أماكن")}</span>
+                      </div>
+                      <div>
+                        <b>{sum.milestones.filter((m) => m.reached).length}/{sum.milestones.length}</b>
+                        <span>{t("milestones", "محطات")}</span>
+                      </div>
+                    </div>
+                    {DEMO && <small className="amb-sample">{t("Sample data · presentation demo", "بيانات نموذجية · عرض تقديمي")}</small>}
+                  </div>
+
+                  <div className="section-head compact">
+                    <div>
+                      <div className="eyebrow">{t("TRAINING", "التدريب")}</div>
+                      <h2>{t("Three stamps before you host.", "ثلاثة أختام قبل أن تستضيف.")}</h2>
+                    </div>
+                  </div>
+                  <div className="amb-stamps">
+                    {trainingModules.map((m) => {
+                      const done = sum.training.find((x) => x.id === m.id);
+                      return (
+                        <div className={`amb-stamp ${done ? "on" : ""}`} key={m.id}>
+                          <div className="amb-seal">
+                            <GraduationCap size={22} />
+                          </div>
+                          <b>{isAr ? m.ar : m.title}</b>
+                          <p>{isAr ? m.arBody : m.body}</p>
+                          {done ? (
+                            <small className="amb-signed">
+                              <BadgeCheck size={13} />
+                              {t("Signed by programme supervisor (sample)", "وقّعه مشرف البرنامج (نموذج)")} · {done.date}
+                            </small>
+                          ) : (
+                            <button
+                              className="outline-btn"
+                              onClick={() =>
+                                setYouth((s) => ({
+                                  ...s,
+                                  training: {
+                                    ...s.training,
+                                    [deskAmbassador.id]: [...(s.training[deskAmbassador.id] || []), { id: m.id, date: today() }],
+                                  },
+                                }))
+                              }
+                            >
+                              {t("Demo: supervisor sign-off", "عرض: توقيع المشرف")}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {!sum.trained && (
+                    <p className="fine-print">
+                      {t(
+                        "In a live programme, the desk would unlock only after all three training stamps. In this prototype it stays open so the demo works.",
+                        "في البرنامج الفعلي لا يُفتح المكتب إلا بعد أختام التدريب الثلاثة. في هذا النموذج يبقى مفتوحاً ليعمل العرض.",
+                      )}
+                    </p>
+                  )}
+
+                  <div className="section-head compact">
+                    <div>
+                      <div className="eyebrow">{t("HOSTING", "الاستضافة")}</div>
+                      <h2>{t("Every encounter you gave.", "كل لقاء قدّمته.")}</h2>
+                    </div>
+                  </div>
+                  {sum.hosted.length ? (
+                    <div className="amb-hosted">
+                      {sum.hosted.map((h) => (
+                        <div className="amb-host" key={h.stampId}>
+                          <span className="amb-count">×{h.count}</span>
+                          <div>
+                            <b>{stampName(h.stampId)}</b>
+                            <small>
+                              {t("Last hosted", "آخر استضافة")} {h.last}
+                            </small>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="amb-empty">
+                      <p>{t("Issue your first stamp code at the desk and it appears here.", "أصدر أول رمز ختم من المكتب وسيظهر هنا.")}</p>
+                      <button className="outline-btn" onClick={() => go("staff")}>
+                        <QrCode size={16} />
+                        {t("Open the desk", "افتح المكتب")}
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="section-head compact">
+                    <div>
+                      <div className="eyebrow">{t("STORY STUDIO", "استوديو الحكايات")}</div>
+                      <h2>{t("Your words, your places.", "كلماتك، أماكنك.")}</h2>
+                    </div>
+                    <button
+                      className="outline-btn"
+                      onClick={() => {
+                        setStoryDraft({ stampId: deskAmbassador.stampIds[0], story: "", arStory: "" });
+                        setModal("story");
+                      }}
+                    >
+                      <PenLine size={16} />
+                      {t("Write a story", "اكتب حكاية")}
+                    </button>
+                  </div>
+                  <p className="fine-print">
+                    {t(
+                      "Once an admin approves it, visitors unlock your story instead of the sample text when you stamp them.",
+                      "بعد موافقة الإدارة، يفتح الزوار حكايتك بدلاً من النص النموذجي عندما تختمهم.",
+                    )}
+                  </p>
+                  {myStories.length > 0 && (
+                    <div className="review-list">
+                      {myStories.map((x) => (
+                        <div className="review-row" key={x.id}>
+                          <div>
+                            <b>{stampName(x.stampId)}</b>
+                            <p>“{isAr && x.arStory ? x.arStory : x.story}”</p>
+                            {x.note && <small>{t("Reviewer:", "المراجع:")} {x.note}</small>}
+                          </div>
+                          <span className={`status-chip ${x.status}`}>
+                            {x.status === "approved"
+                              ? t("Published", "منشورة")
+                              : x.status === "declined"
+                                ? t("Returned", "أُعيدت")
+                                : t("Waiting for review", "بانتظار المراجعة")}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="section-head compact">
+                    <div>
+                      <div className="eyebrow">{t("MILESTONES", "المحطات")}</div>
+                      <h2>{t("What you have built.", "ما بنيته.")}</h2>
+                    </div>
+                  </div>
+                  <div className="amb-milestones">
+                    {sum.milestones.map((m) => (
+                      <span className={`amb-milestone ${m.reached ? "on" : ""}`} key={m.id}>
+                        <Award size={15} />
+                        {isAr ? m.ar : m.title}
+                      </span>
+                    ))}
+                  </div>
+                </section>
+              );
+            })()}
           {page === "admin" && (
             <section className="content-section">
               <div className="dashboard-welcome">
@@ -2794,6 +3134,100 @@ function App() {
                   )}
                 </p>
               </div>
+              <div className="section-head compact">
+                <div>
+                  <div className="eyebrow">{t("YOUTH PROPOSALS", "مقترحات الشباب")}</div>
+                  <h2>{t("Roles young people want to create", "أدوار يريد الشباب إنشاءها")}</h2>
+                </div>
+              </div>
+              {youth.proposals.filter((p) => p.status === "pending").length === 0 ? (
+                <p className="fine-print">{t("No proposals waiting.", "لا توجد مقترحات بانتظار المراجعة.")}</p>
+              ) : (
+                <div className="review-list">
+                  {youth.proposals
+                    .filter((p) => p.status === "pending")
+                    .map((p) => (
+                      <div className="review-card" key={p.id}>
+                        <b>{p.title}</b>
+                        <small>
+                          {p.place} · {p.availability} · {p.date}
+                        </small>
+                        <p>
+                          <strong>{t("What:", "ماذا:")}</strong> {p.what}
+                        </p>
+                        <p>
+                          <strong>{t("Why it helps:", "لماذا يفيد:")}</strong> {p.why}
+                        </p>
+                        {p.skills && (
+                          <p>
+                            <strong>{t("Skills:", "المهارات:")}</strong> {p.skills}
+                          </p>
+                        )}
+                        <small className={p.under18 ? "review-flag" : ""}>
+                          <ShieldCheck size={13} />
+                          {p.under18
+                            ? t("Under 18 · guardian is aware · needs a named adult supervisor", "دون ١٨ · ولي الأمر على علم · يحتاج مشرفاً بالغاً محدداً")
+                            : t("18 or over", "١٨ أو أكثر")}
+                        </small>
+                        <textarea
+                          placeholder={t("Note to the young person (required to decline)", "ملاحظة للشاب (مطلوبة عند الرفض)")}
+                          value={reviewNotes[p.id] || ""}
+                          onChange={(e) => setReviewNotes((v) => ({ ...v, [p.id]: e.target.value }))}
+                        />
+                        <div className="review-actions">
+                          <button className="primary-btn" onClick={() => reviewProposal(p.id, "approved")}>
+                            <Check size={15} />
+                            {t("Approve", "اعتماد")}
+                          </button>
+                          <button className="outline-btn" onClick={() => reviewProposal(p.id, "declined")}>
+                            {t("Decline with note", "رفض مع ملاحظة")}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              )}
+              <div className="section-head compact">
+                <div>
+                  <div className="eyebrow">{t("AMBASSADOR STORIES", "حكايات السفراء")}</div>
+                  <h2>{t("Stories waiting to be published", "حكايات بانتظار النشر")}</h2>
+                </div>
+              </div>
+              {youth.stories.filter((x) => x.status === "pending").length === 0 ? (
+                <p className="fine-print">{t("No stories waiting.", "لا توجد حكايات بانتظار المراجعة.")}</p>
+              ) : (
+                <div className="review-list">
+                  {youth.stories
+                    .filter((x) => x.status === "pending")
+                    .map((x) => {
+                      const a = ambassadorById(x.ambassadorId);
+                      return (
+                        <div className="review-card" key={x.id}>
+                          <b>
+                            {stampName(x.stampId)} · {a ? (isAr ? a.ar : a.name) : ""}
+                          </b>
+                          <small>{x.date}</small>
+                          <p>“{x.story}”</p>
+                          {x.arStory && <p dir="rtl">“{x.arStory}”</p>}
+                          <textarea
+                            placeholder={t("Note to the ambassador (required to return)", "ملاحظة للسفير (مطلوبة عند الإعادة)")}
+                            value={reviewNotes[x.id] || ""}
+                            onChange={(e) => setReviewNotes((v) => ({ ...v, [x.id]: e.target.value }))}
+                          />
+                          <div className="review-actions">
+                            <button className="primary-btn" onClick={() => reviewStory(x.id, "approved")}>
+                              <Check size={15} />
+                              {t("Publish", "نشر")}
+                            </button>
+                            <button className="outline-btn" onClick={() => reviewStory(x.id, "declined")}>
+                              {t("Return with note", "إعادة مع ملاحظة")}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              )}
               <div className="section-head compact">
                 <div>
                   <div className="eyebrow">{t("BUSINESS SUBMISSIONS", "طلبات الأعمال")}</div>
@@ -3009,6 +3443,13 @@ function App() {
                 <button className={page === "staff" ? "active" : ""} onClick={() => go("staff")}>
                   <QrCode size={19} />
                   <span>{t("Desk", "المكتب")}</span>
+                </button>
+                <button
+                  className={page === "ambassador-passport" ? "active" : ""}
+                  onClick={() => go("ambassador-passport")}
+                >
+                  <Award size={19} />
+                  <span>{t("My passport", "جوازي")}</span>
                 </button>
                 <button className={page === "profile" ? "active" : ""} onClick={() => go("profile")}>
                   <UserRound size={19} />
@@ -3330,7 +3771,7 @@ function App() {
             </button>
             {modal === "stamp" && selectedStamp && (() => {
               const amb = ambassadorById(selectedStamp.ambassadorId) || ambassadorFor(selectedStamp.id);
-              const story = encounterStories[selectedStamp.id];
+              const story = storyFor(selectedStamp.id);
               const memory = memoryFor(selectedStamp.id);
               return (
                 <>
@@ -3498,7 +3939,7 @@ function App() {
             {modal === "reveal" && revealId && (() => {
               const st = styledStamp(revealId);
               const amb = ambassadorById(st?.ambassadorId) || ambassadorFor(revealId);
-              const story = encounterStories[revealId];
+              const story = storyFor(revealId);
               const onTrails = trailProgress.filter((tr) => tr.stampIds.includes(revealId));
               const newMilestones = achievements.filter(
                 (a) => unlockedAchievementIds.includes(a.id) && !revealBefore.includes(a.id),
@@ -3700,6 +4141,194 @@ function App() {
                 <button className="primary-btn full-btn" onClick={saveStampDesign}>
                   {t("Save stamp design", "احفظ تصميم الختم")}
                 </button>
+              </>
+            )}
+            {modal === "propose" && (
+              <>
+                <div className="eyebrow">{t("GO BEYOND THE LIST", "ما وراء القائمة")}</div>
+                <h2>{t("Propose your own role", "اقترح دورك الخاص")}</h2>
+                <p>
+                  {t(
+                    "Describe what you would do to help Liwa Festival and its visitors. An adult supervisor will approve it or reply with a note.",
+                    "صف ما ستفعله لمساعدة مهرجان ليوا وزواره. سيعتمده مشرف بالغ أو يرد بملاحظة.",
+                  )}
+                </p>
+                <form
+                  className="stack-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (proposalDraft.under18 && !proposalDraft.guardianAware) {
+                      notify(t("Please confirm a parent or guardian knows about your idea.", "يرجى تأكيد أن ولي أمرك على علم بفكرتك."), "error");
+                      return;
+                    }
+                    setYouth((s) => ({
+                      ...s,
+                      proposals: [...s.proposals, { ...proposalDraft, id: `pr-${Date.now()}`, status: "pending", date: today() }],
+                    }));
+                    setProposalDraft(emptyProposal);
+                    setModal(null);
+                    go("community");
+                    notify(
+                      t(
+                        "Sent for review by an adult supervisor. Saved on this device only.",
+                        "أُرسل للمراجعة من مشرف بالغ. محفوظ على هذا الجهاز فقط.",
+                      ),
+                    );
+                  }}
+                >
+                  <label>
+                    {t("Your role idea", "فكرة دورك")}
+                    <input
+                      required
+                      maxLength={80}
+                      placeholder={t("e.g. Sunset Sadu corner for children", "مثال: ركن السدو للأطفال عند الغروب")}
+                      value={proposalDraft.title}
+                      onChange={(e) => setProposalDraft((v) => ({ ...v, title: e.target.value }))}
+                    />
+                  </label>
+                  <label>
+                    {t("What would you do?", "ماذا ستفعل؟")}
+                    <textarea
+                      required
+                      maxLength={400}
+                      value={proposalDraft.what}
+                      onChange={(e) => setProposalDraft((v) => ({ ...v, what: e.target.value }))}
+                    />
+                  </label>
+                  <label>
+                    {t("How does it help visitors or the festival?", "كيف يساعد الزوار أو المهرجان؟")}
+                    <textarea
+                      required
+                      maxLength={400}
+                      value={proposalDraft.why}
+                      onChange={(e) => setProposalDraft((v) => ({ ...v, why: e.target.value }))}
+                    />
+                  </label>
+                  <label>
+                    {t("Where?", "أين؟")}
+                    <input
+                      required
+                      placeholder={t("A place, business or trail", "مكان أو نشاط تجاري أو مسار")}
+                      value={proposalDraft.place}
+                      onChange={(e) => setProposalDraft((v) => ({ ...v, place: e.target.value }))}
+                    />
+                  </label>
+                  <label>
+                    {t("Your skills", "مهاراتك")}
+                    <input
+                      value={proposalDraft.skills}
+                      onChange={(e) => setProposalDraft((v) => ({ ...v, skills: e.target.value }))}
+                    />
+                  </label>
+                  <label>
+                    {t("When are you available?", "متى تكون متاحاً؟")}
+                    <input
+                      required
+                      value={proposalDraft.availability}
+                      onChange={(e) => setProposalDraft((v) => ({ ...v, availability: e.target.value }))}
+                    />
+                  </label>
+                  <label className="check-row">
+                    <input
+                      type="checkbox"
+                      checked={proposalDraft.under18}
+                      onChange={(e) => setProposalDraft((v) => ({ ...v, under18: e.target.checked }))}
+                    />
+                    {t("I am under 18", "عمري أقل من ١٨")}
+                  </label>
+                  {proposalDraft.under18 && (
+                    <label className="check-row">
+                      <input
+                        type="checkbox"
+                        checked={proposalDraft.guardianAware}
+                        onChange={(e) => setProposalDraft((v) => ({ ...v, guardianAware: e.target.checked }))}
+                      />
+                      {t("A parent or guardian knows about my idea", "ولي أمري على علم بفكرتي")}
+                    </label>
+                  )}
+                  <p className="fine-print">
+                    {t(
+                      "No contact details are collected or shared. Approved roles always have a named adult supervisor.",
+                      "لا تُجمع أي بيانات تواصل ولا تُشارك. الأدوار المعتمدة يكون لها دائماً مشرف بالغ محدد.",
+                    )}
+                  </p>
+                  <button className="primary-btn" type="submit">
+                    <Send size={16} />
+                    {t("Send for review", "أرسل للمراجعة")}
+                  </button>
+                </form>
+              </>
+            )}
+            {modal === "story" && (
+              <>
+                <div className="eyebrow">{t("STORY STUDIO", "استوديو الحكايات")}</div>
+                <h2>{t("Tell it in your own words.", "احكها بكلماتك.")}</h2>
+                <p>
+                  {t(
+                    "A true story about this place, short enough to tell in two minutes. An admin reviews it before visitors see it.",
+                    "قصة حقيقية عن هذا المكان، قصيرة بما يكفي لتُروى في دقيقتين. تراجعها الإدارة قبل أن يراها الزوار.",
+                  )}
+                </p>
+                <form
+                  className="stack-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setYouth((s) => ({
+                      ...s,
+                      stories: [
+                        ...s.stories,
+                        {
+                          id: `st-${Date.now()}`,
+                          ambassadorId: deskAmbassador.id,
+                          stampId: storyDraft.stampId,
+                          story: storyDraft.story.trim(),
+                          arStory: storyDraft.arStory.trim(),
+                          status: "pending",
+                          date: today(),
+                        },
+                      ],
+                    }));
+                    setModal(null);
+                    notify(t("Story sent for review.", "أُرسلت الحكاية للمراجعة."));
+                  }}
+                >
+                  <label>
+                    {t("Encounter", "اللقاء")}
+                    <select
+                      value={storyDraft.stampId}
+                      onChange={(e) => setStoryDraft((v) => ({ ...v, stampId: e.target.value }))}
+                    >
+                      {deskAmbassador.stampIds.map((id) => (
+                        <option key={id} value={id}>
+                          {stampName(id)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    {t("Your story (English)", "حكايتك (بالإنجليزية)")}
+                    <textarea
+                      required
+                      minLength={40}
+                      maxLength={600}
+                      value={storyDraft.story}
+                      onChange={(e) => setStoryDraft((v) => ({ ...v, story: e.target.value }))}
+                    />
+                  </label>
+                  <label>
+                    {t("Your story (Arabic, optional)", "حكايتك (بالعربية، اختياري)")}
+                    <textarea
+                      dir="rtl"
+                      maxLength={600}
+                      value={storyDraft.arStory}
+                      onChange={(e) => setStoryDraft((v) => ({ ...v, arStory: e.target.value }))}
+                    />
+                  </label>
+                  <button className="primary-btn" type="submit">
+                    <Send size={16} />
+                    {t("Send for review", "أرسل للمراجعة")}
+                  </button>
+                </form>
               </>
             )}
             {modal === "new-opportunity" && (
