@@ -1,0 +1,13 @@
+{
+  "name": "BEYOND · Al Dhafra",
+  "short_name": "BEYOND",
+  "description": "Places show. People tell. Meet the people behind Al Dhafra's places.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F4EBDD",
+  "theme_color": "#713C45",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
