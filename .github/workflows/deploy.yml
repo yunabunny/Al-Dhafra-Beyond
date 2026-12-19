@@ -20,6 +20,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - run: npm test          # unit tests must pass before anything is published
       - run: npm run build
       - run: npm run build:demo   # presentation demo with sample data, served at /demo/
       - uses: actions/upload-pages-artifact@v3
