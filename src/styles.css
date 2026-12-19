@@ -726,3 +726,7 @@ html,body,.app{background:var(--paper);color:var(--ink);font-family:'DM Sans','N
 @media (prefers-reduced-motion:reduce){
  .reveal-art,.keepsake,.achievement.on .achievement-badge,.desk-result,.desk-issued,.reveal-trail.complete{animation:none}
 }
+.desk-form input,.receive-form input{width:100%;min-width:0}
+.desk-form label,.receive-form label{min-width:0}
+.desk-encounters{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.desk-steps,.desk-card{min-width:0}
