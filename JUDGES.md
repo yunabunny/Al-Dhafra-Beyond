@@ -282,4 +282,4 @@ npm run test:e2e       # two isolated browsers drive the handshake through the U
 - **19 Dec 2026:**
   - the encounter concept, the handshake, the redesign, the presentation demo, tests and CI were added in a series of commits
   - commits authored **Claude** were made with Claude Code, an AI coding assistant, working under the team's direction
-- The history has not been rewritten or back-dated. `git log` shows the work exactly as it happened.
+- **Commit messages edited, nothing else.** On 19 Dec 2026 the commit messages were edited to remove links to the team's private AI-assistant session. The code, commit order and dates are unchanged, so `git log` still shows the work as it happened.
