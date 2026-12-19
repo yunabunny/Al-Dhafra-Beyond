@@ -8,6 +8,7 @@ Everything the judges need is in this one file:
 | | Section |
 |---|---|
 | 3-minute video walkthrough | [Watch](#watch-the-3-minute-walkthrough) |
+| Full project overview on one page (Notion) | [Open](https://app.notion.com/p/BEYOND-43bf7331304080e29949d2d0087ac433) |
 | Links and a two-minute tour | [§1](#1-open-it-now) |
 | Partnership bonus | [§2](#2-partnership-bonus-not-claimed) |
 | Proof it works (screenshots and how to reproduce) | [§3](#3-proof-that-it-works) |
@@ -32,6 +33,8 @@ The video covers every role in turn:
 - **Admins:** reviewing ambassadors, youth proposals, stories and new businesses.
 
 *How it was made:* the video is a screen recording of the live presentation demo (`/demo/`), operated automatically by a script and captured at phone size. All data in it is **sample data**. Sara, Hessa, Noura, Khalid and Fatima are **illustrative characters**, not real people. The narration is shown as captions, and there is no audio track.
+
+**Full project overview on one page:** [BEYOND on Notion](https://app.notion.com/p/BEYOND-43bf7331304080e29949d2d0087ac433). It has the video, both versions of the app (with and without sample data), screenshots and every feature by role.
 
 ---
 

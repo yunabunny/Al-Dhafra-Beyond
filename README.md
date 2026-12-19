@@ -8,6 +8,8 @@
 
 **▶ 3-minute video walkthrough: [watch](https://yunabunny.github.io/Al-Dhafra-Beyond/video/beyond-walkthrough.mp4)**
 
+**Full project overview on one page:** [BEYOND on Notion](https://app.notion.com/p/BEYOND-43bf7331304080e29949d2d0087ac433)
+
 **Judges: start with [JUDGES.md](JUDGES.md).** It has the two-minute tour, screenshots, data-flow and data-structure diagrams, how to run and test the app, what is novel, and exactly what is live, simulated or sample data. We do not claim any partnership.
 
 ## Core journey
