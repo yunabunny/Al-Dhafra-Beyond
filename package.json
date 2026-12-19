@@ -8,7 +8,9 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
-    "build:demo": "vite build --mode demo --outDir dist/demo && node scripts/demo-manifest.mjs"
+    "build:demo": "vite build --mode demo --outDir dist/demo && node scripts/demo-manifest.mjs",
+    "test": "vitest run",
+    "test:e2e": "node tests/e2e/two-phones.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
@@ -21,6 +23,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "prettier": "^3.10.3",
     "typescript": "^5.7.2",
-    "vite": "^6.0.5"
+    "vite": "^6.0.5",
+    "vitest": "^3.2.7"
   }
 }
