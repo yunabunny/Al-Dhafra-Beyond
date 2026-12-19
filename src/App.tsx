@@ -2373,12 +2373,12 @@ function App() {
             <section className="content-section">
               <div className="dashboard-welcome">
                 <div>
-                  <div className="eyebrow">{t("LISTEN, LEARN, IMPROVE", "استمع، تعلّم، تطوّر")}</div>
-                  <h2>{t("Visitor feedback", "ملاحظات الزوار")}</h2>
+                  <div className="eyebrow">{t("VERIFIED ENCOUNTERS ONLY", "من لقاءات موثّقة فقط")}</div>
+                  <h2>{t("Feedback from people who were really there.", "آراء من أشخاص كانوا هنا فعلاً.")}</h2>
                   <p>
                     {t(
-                      "Choose one of your demo listings to inspect its locally saved, stamp-gated feedback. This prototype does not yet enforce real account-level privacy or database access.",
-                      "اختر إحدى قوائمك التجريبية لمراجعة الملاحظات المحفوظة محلياً والمشروطة بالختم. لا يطبق هذا النموذج بعد خصوصية حقيقية على مستوى الحساب أو الوصول إلى قاعدة البيانات.",
+                      "Visitors can only leave feedback after an ambassador has stamped their passport at your business, so every response comes from a verified in-person encounter. Visitor identities are never shown. Prototype: feedback is saved in this browser and the listings are fictional.",
+                      "لا يستطيع الزوار ترك ملاحظات إلا بعد أن يختم السفير جوازهم في نشاطك، لذا يأتي كل رد من لقاء حضوري موثّق. لا تُعرض هويات الزوار أبداً. نموذج أولي: تُحفظ الملاحظات في هذا المتصفح والقوائم خيالية.",
                     )}
                   </p>
                 </div>
@@ -3163,8 +3163,8 @@ function App() {
                     if (!stamps.some((x) => x.businessId === selectedBiz?.id && x.earned)) {
                       notify(
                         t(
-                          "Collect this business’s passport stamp first. Feedback follows a verified in-person visit.",
-                          "اجمع ختماً في جوازك أولاً. الملاحظات مخصصة للزوار الذين تم التحقق من تجربتهم في المنتج الفعلي.",
+                          "Meet the ambassador here and collect this encounter stamp first. Only verified visitors can leave feedback.",
+                          "قابل السفير هنا واجمع ختم هذا اللقاء أولاً. الملاحظات متاحة للزوار الموثّقين فقط.",
                         ),
                         "error",
                       );
