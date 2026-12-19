@@ -1,170 +1,285 @@
 # BEYOND · بيوند — Guide for judges
 
 > **Places show. People tell.**
-> BEYOND sends Liwa Festival visitors *beyond the festival gate* to meet the people who make Al Dhafra's places meaningful. Every passport stamp is an encounter with a person, and it unlocks the story that person told.
+> BEYOND sends Liwa Festival visitors *beyond the festival gate* to meet the people who make Al Dhafra's places meaningful. Every passport stamp is an encounter with a person: it is signed by them and unlocks the story they told.
 
-This page explains what we built, how to try it in two minutes, and what is real, simulated or planned.
+Everything the judges need is in this one file:
+
+| | Section |
+|---|---|
+| Links and a two-minute tour | [§1](#1-open-it-now) |
+| Partnership bonus | [§2](#2-partnership-bonus-not-claimed) |
+| Proof it works (screenshots and how to reproduce) | [§3](#3-proof-that-it-works) |
+| How it works: data flow and data structure | [§4](#4-how-it-works) |
+| Technical notes: code, how to run it, tests | [§5](#5-technical-notes) |
+| Novelty: what is new and where to see it | [§6](#6-novelty) |
+| What is real, simulated or sample data | [§7](#7-what-is-real) |
+| Known limits and development history | [§8](#8-known-limits) · [§9](#9-development-history) |
 
 ---
 
-## 1. The problem
+## 1. Open it now
 
-- **Visitors gather where the event is.** A festival like Liwa draws visitors to one site for a short season. Villages, coastal towns and small makers across Al Dhafra are a drive away, and nothing invites visitors to go there or tells them why they should. *This is our working hypothesis; we have not yet measured it.*
-- **Places don't explain themselves.** A dune, an oasis or a weaving stall shows you very little until someone tells you its story. The people who can tell it, including young Emiratis, have no structured way to take part in tourism.
-- **Small businesses can't tell real feedback from noise.** Public star ratings are easy to fake, and a home-based maker in Liwa has no channel for honest feedback from visitors who actually came.
-
-## 2. The solution
-
-| For | BEYOND gives |
+| Link | What you get |
 |---|---|
-| **Visitors** | A passport of *encounters*. Each stamp is signed by the ambassador you met and unlocks their story. Themed trails pull you to the next place, and the visit ends with a bilingual journey postcard and a private memory library. |
-| **Youth ambassadors** | A real role: host, storyteller and verifier. The person who stamps your passport *is* the storyteller. |
-| **Local businesses** | Feedback only from verified visitors: you can only leave feedback after an ambassador stamps you at that business. |
-| **The region** | Trails such as **Beyond the Gate** reward visits to places further from the festival grounds, spreading visitors and spending. |
+| **Presentation demo:** [yunabunny.github.io/Al-Dhafra-Beyond/demo/](https://yunabunny.github.io/Al-Dhafra-Beyond/demo/) | A lived-in account. **Sara** (a sample visitor) has 9 of 12 encounters, two completed trails and 9 photo memories, rated from 2 to 5 stars. The business view shows *Dune Brew* with 12 verified responses, including complaints. **All of it is sample data**, and the top bar says so. To reset it, go to Profile → *Restore the presentation data*. |
+| **Fresh app:** [yunabunny.github.io/Al-Dhafra-Beyond/](https://yunabunny.github.io/Al-Dhafra-Beyond/) | An empty passport. Use it to try the journey from the start, or on two phones for the real handshake. |
 
-**What makes it different:** most stamp apps prove you stood somewhere. BEYOND proves you *met someone*, and it uses that proof to build trust in feedback.
+Both links work on any phone or laptop browser, with no sign-up and no install. The two keep separate data, even in the same browser. Use **DEMO VIEW** in the top bar to switch between Visitor, Ambassador, Business and Admin.
 
-## 3. Try it in two minutes
+### Two-minute tour (one device, presentation demo)
+1. **Home.** Read "Your next encounter" (Hessa · Sidr & Scent Lab).
+2. **Passport.** See 9/12 stamps, the four trails, the milestones and the memory library. Tap **Make my journey postcard**.
+3. **DEMO VIEW → Ambassador.** Choose **Hessa**, tap **Demo shortcut: use the visitor pass on this device**, then **Verify visitor**. Choose **Sidr & Scent Lab**, then **Demo: hand over to the visitor view**.
+   - The stamp presses in, signed by Hessa, and her story unlocks.
+   - The *Makers of Al Dhafra* trail completes.
+4. **DEMO VIEW → Business → Feedback.** See 12 verified responses and the *Keep doing / Worth fixing* summary.
+5. Tap **العربية** at the top. The whole app switches to Arabic, right to left.
 
-**Two live links:**
-- **Presentation demo:** [https://yunabunny.github.io/Al-Dhafra-Beyond/demo/](https://yunabunny.github.io/Al-Dhafra-Beyond/demo/). Opens with a lived-in account: "Sara" (a sample visitor) has 9 of 12 encounters, two completed trails and 9 photo memories with ratings from 2 to 5. The business view shows *Dune Brew* with 12 verified responses, including complaints about queues and signage, plus a keyword summary of what to keep and what to fix. Profile → *Restore the presentation data* resets it. Everything in it is sample data.
-- **Fresh app:** [https://yunabunny.github.io/Al-Dhafra-Beyond/](https://yunabunny.github.io/Al-Dhafra-Beyond/). Starts from an empty passport. Use it to try the journey from the beginning.
+### The real handshake (two phones, fresh app)
+1. **Visitor phone:** Home → **Show my BEYOND pass**. It shows an ID (`BYD-XXXX-XXXX`) and a 6-digit code that changes every 2 minutes.
+2. **Ambassador phone:** DEMO VIEW → **Ambassador**. Type the ID and code, then tap **Verify visitor**. A wrong code is rejected, and an old one reads as *expired*.
+3. **Ambassador phone:** choose an encounter. An 8-character stamp code appears.
+4. **Visitor phone:** enter it under **Enter stamp code**. The stamp appears on the visitor's phone only, and the code won't work for any other visitor.
 
-The two links keep separate data, even in the same browser.
+The two phones never talk to each other or to a server. Each checks the codes itself, so this works with no signal at all.
 
-To run it locally instead (`npm run build:demo` builds the presentation version):
+### Business → admin → ambassador (one device)
+1. **Business → Add another listing.** Submit a listing and design its stamp. It stays hidden from visitors until it is approved.
+2. **Admin → Approve demo.** The listing goes public and gets a stamp slot.
+3. **Ambassador.** The new business now appears at the desk and can be issued.
+4. **Visitor with that stamp:** open the business → **Leave private feedback**. Visitors without the stamp can't leave feedback.
 
-```bash
-npm install
-npm run dev        # open the printed URL; on a phone use the Network URL
+---
+
+## 2. Partnership bonus: not claimed
+
+**We do not claim the partnership bonus.** We have no signed letter, recorded agreement or written confirmation from any business or organisation, so we claim no collaboration.
+
+All six businesses, three ambassadors and five youth roles in the app are **fictional** and labelled as demo content. Place names (Liwa Oasis, Delma Island and others) are real public destinations used for context only. Their inclusion does not imply any endorsement.
+
+---
+
+## 3. Proof that it works
+
+BEYOND is software only and needs no custom hardware. It runs in the browser of an ordinary phone. The screenshots below come from the live build at phone size (390 px wide), captured by our automated test runs.
+
+**Two phones: the handshake** (`npm run test:e2e`, two isolated browsers acting as two phones)
+
+| Visitor: home | Visitor: live pass | Ambassador: verify and issue | Visitor: stamp received |
+|---|---|---|---|
+| <img src="docs/screenshots/01-home.png" width="190"> | <img src="docs/screenshots/02-visitor-pass.png" width="190"> | <img src="docs/screenshots/03-ambassador-desk.png" width="190"> | <img src="docs/screenshots/04-stamp-reveal.png" width="190"> |
+
+**Presentation demo** (sample data)
+
+| Home | Passport | Trails | Journey postcard |
+|---|---|---|---|
+| <img src="docs/screenshots/05-demo-home.png" width="190"> | <img src="docs/screenshots/06-demo-passport.png" width="190"> | <img src="docs/screenshots/07-demo-trails.png" width="190"> | <img src="docs/screenshots/09-postcard.png" width="190"> |
+
+| Business: feedback summary | Arabic (right to left) | Admin |
+|---|---|---|
+| <img src="docs/screenshots/10-business-feedback-themes.png" width="190"> | <img src="docs/screenshots/11-arabic-passport.png" width="190"> | <img src="docs/screenshots/12-admin.png" width="190"> |
+
+*Our test environment blocks external image hosts, so photos appear as the built-in dune illustration in some screenshots. On the live links, the destination photos load normally.*
+
+**Reproduce it yourself:** follow §1 on two phones, or run the automated checks in §5.
+
+---
+
+## 4. How it works
+
+### 4.1 Data flow: one encounter
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant V as Visitor phone
+  participant A as Ambassador phone
+  Note over V: BEYOND ID (random, kept on the device)
+  V->>V: code = HMAC(key, "presence|ID|2-minute window") → 6 digits
+  V-->>A: shows ID + 6-digit code (read aloud or shown on screen)
+  A->>A: checkVisitorCode(): current or previous window → valid · older → expired · else invalid
+  A->>A: issueStampCode(): HMAC(key, "stamp|ID|stamp|ambassador|day") → 8 characters
+  A-->>V: shows the stamp code
+  V->>V: redeemStampCode(): try every known stamp × ambassador for today and yesterday
+  V->>V: match → stamp saved, signed by that ambassador; story unlocks
+  V->>V: trails, milestones and the postcard are recalculated from the passport
+  Note over V: Only now can the visitor leave feedback for that business
 ```
 
-### Single device (best for a quick look)
-1. On **Home**, note "Your next encounter" and the trail chips.
-2. In the **DEMO VIEW** bar at the top, choose **Ambassador**.
-3. Tap **Demo shortcut: use the visitor pass on this device**, then **Verify visitor**.
-4. Choose **Liwa Oasis**. A stamp code appears.
-5. Tap **Demo: hand over to the visitor view**. The stamp presses into the passport, signed by Mariam, and her story unlocks.
-6. Tap **Add a memory**: rate it, write a line, add a photo, then save.
-7. Open **Passport** to see the trails, milestones and memory library, then **Make my journey postcard**.
+No network call happens at any step. The stamp code binds the visitor, the place, the person and the day, so a code shouted across a room is useless to anyone else.
 
-### Two phones (the real handshake)
-1. **Visitor phone:** Home → **Show my BEYOND pass**. It shows a BEYOND ID and a 6-digit code that changes every 2 minutes.
-2. **Ambassador phone:** DEMO VIEW → **Ambassador**. Type the ID and code, then tap **Verify visitor**.
-   - A wrong code is rejected, and an old code reads as *expired*.
-3. **Ambassador phone:** choose an encounter. An 8-character stamp code appears.
-4. **Visitor phone:** enter the code under **Enter stamp code**. The stamp appears on the visitor's phone only.
-   - The code doesn't work for any other visitor ID.
-
-No server or internet connection is needed for the handshake. The codes are checked on the phones themselves.
-
-### Business and admin (approval → issuance → verified feedback)
-1. DEMO VIEW → **Business** → **Add another listing**. Fill in the form and design the stamp, then submit. The listing is hidden from visitors until it is approved.
-2. DEMO VIEW → **Admin** → **Approve demo**. The listing goes public and gets a passport stamp slot. The admin view also lists which ambassador may issue which encounters.
-3. DEMO VIEW → **Ambassador**: the newly approved business now appears at the desk and can be issued like any other encounter.
-4. As a visitor holding a business stamp, open that business → **Leave private feedback**. DEMO VIEW → **Business** → **Feedback** shows it, without visitor identity. Visitors without the stamp cannot leave feedback.
-
-**Showcase account:** Profile → *Preview showcase account* loads a passport with two sample encounters and sample memories. **Reset:** Profile → *Reset demo data on this device*.
-
-## 4. What is implemented, simulated or planned
-
-| Feature | Status | Notes |
-|---|---|---|
-| Bilingual UI (English/Arabic), right-to-left layout, mobile layout | ✅ Implemented | Main screen of every role checked at 390 px in both languages: no horizontal overflow. |
-| Persistent BEYOND ID per device | ✅ Implemented | Random `BYD-XXXX-XXXX`, stored on the device. No account sign-up. |
-| Two-device encounter handshake | ✅ Implemented (prototype security) | HMAC-SHA256 codes. The visitor code rotates every 2 minutes; the stamp code is bound to visitor, stamp, ambassador and day. **The key ships in the app, so a technical user could forge codes.** |
-| Ambassador-signed stamps and story unlocks | ✅ Implemented | 3 **sample** ambassadors and 12 stories. The ambassadors are fictional, not real people. |
-| Themed trails, keepsake pages, milestones | ✅ Implemented | 4 trails and 5 milestones, calculated from your passport. No points, no leaderboards. |
-| Memories: rating, note, photo | ✅ Implemented | Photos are resized and stored **only in this browser**; nothing is uploaded. |
-| Journey postcard | ✅ Implemented | Drawn on the device as a PNG. Save or share using the phone's share sheet. |
-| Verified-visitor business feedback | ✅ Implemented on one device | The feedback form unlocks only after that business's stamp. Feedback lives in the browser, so the business owner sees it only on the same device. |
-| Installable app with offline reload | ✅ Implemented | Manifest and service worker; tested reloading with the network off. |
-| Business submission → admin approval → issuable encounter | ✅ Implemented on one device | Unapproved listings stay hidden from visitors; once approved, any ambassador can host them. |
-| Milestone celebration on the stamp reveal | ✅ Implemented | Newly reached milestones appear in the reveal; respects reduced-motion settings. |
-| Presentation demo build (`/demo/`) | ✅ Implemented | Same code with `VITE_DEMO_MODE=1`: pre-filled **sample** visitor, memories and business feedback (`src/demoMode.ts`), separate storage keys, its own install name and cache. |
-| Feedback theme summary | ✅ Implemented | Groups comments into strengths and issues using transparent keyword rules (`feedbackThemes` in `src/demoMode.ts`). **Not AI.** Works in both builds once a listing has 3 or more responses. |
-| Branded image fallback | ✅ Implemented | Any photo that fails to load is replaced with a dune illustration instead of a broken image. |
-| Role switching (Visitor / Ambassador / Business / Admin) | 🟡 Simulated | The DEMO VIEW bar is intentional for demonstration. It grants no real permissions. |
-| Businesses, products, youth roles | 🟡 Demo content | Six fictional businesses, all labelled "Demo". No real partners are claimed. |
-| BEYOND Guide | 🟡 Rule-based | Curated bilingual answers. Not generative AI. |
-| Server accounts, server-side redemption, shared database | 📐 Planned and designed | `supabase/schema.sql`: row-level security plus `issue_scan_token()` and `redeem_scan_token()` (2-minute, single-use, atomic, staff-only, audited). **Not applied to a live database and not tested.** |
-| Camera QR scanning | 📐 Planned | Codes are typed for now. |
-| Rewards from partners (discounts, physical gifts) | 📐 Future | Only with real, signed partners. None exist today. |
-
-**Partnerships:** none are claimed. All businesses, ambassadors and youth roles in the app are illustrative.
-
-## 5. Architecture
+### 4.2 Data flow: everything else
 
 ```mermaid
 flowchart LR
-  subgraph V[Visitor phone]
-    P[BEYOND pass<br/>ID + 6-digit code<br/>rotates every 2 min]
-    R[Enter stamp code]
-    PP[(Passport + memories<br/>localStorage)]
+  subgraph Visitor
+    PS[(Passport<br/>stamps + ambassador)] --> TR[Trails · milestones]
+    PS --> PC[Postcard PNG<br/>drawn on device]
+    PS --> FB[Feedback form<br/>unlocks per business stamp]
+    MEM[(Memories<br/>rating · note · photo)] --> PC
   end
-  subgraph A[Ambassador phone]
-    C[Verify visitor<br/>checkVisitorCode]
-    I[Issue stamp code<br/>issueStampCode]
+  FB --> BF[(Feedback)]
+  BF --> BV[Business view<br/>averages + keyword themes]
+  subgraph Business and admin
+    BS[Business submits listing + stamp] --> AD{Admin approves?}
+    AD -- yes --> PUB[Public listing + new stamp]
+    PUB --> DESK[Ambassador desk can issue it]
   end
-  P -- read aloud / shown --> C
-  C -- valid --> I
-  I -- 8-char code shown --> R
-  R -- redeemStampCode --> PP
-  PP --> T[Trails · milestones · postcard]
+  DESK --> PS
 ```
 
-Production path: the same flow, with the key held by a server. `issue_scan_token` and `redeem_scan_token` in `supabase/schema.sql` replace the on-device HMAC, and redemption becomes single-use and audited.
+### 4.3 Data structure in the prototype (on the device)
 
-## 6. Design system: "Liwa at dusk"
+All prototype data lives in the browser's `localStorage`. Nothing is sent anywhere.
 
-| Token | Colour | Used for |
-|---|---|---|
-| Liwa Night | `#273260` → `#1A2245` | Primary actions, passport cover, the visitor pass |
-| Dune clay | `#A9512F` | Secondary accent, ambassadors, the "People tell." line |
-| Saffron | `#D78E29` / `#E9A54A` | Highlights, milestones, the stamp-burst celebration |
-| Sand paper | `#F5EFE6` | Backgrounds, with a soft dusk gradient |
-
-- **Typography:** Fraunces (an editorial serif) for English headings, Noto Kufi Arabic for Arabic headings, DM Sans and Noto Sans Arabic for body text.
-- **Status colours** sit outside the brand palette: green for success, red for errors.
-- **Motion:** stamp press and burst, milestone pop, card lift, press feedback. All of it is disabled when the device asks for reduced motion.
-
-## 7. Where to look in the code
-
-| File | What it holds |
+| Key | Contents |
 |---|---|
-| `src/handshake.ts` | BEYOND ID, rotating visitor codes, stamp codes, and a plain-TypeScript SHA-256/HMAC (so it also works over local-network http). |
-| `src/encounters.ts` | Ambassadors, encounter stories, trails, milestones. |
-| `src/postcard.ts` | Canvas-drawn bilingual journey postcard. |
-| `src/App.tsx` | The app. Search for `Encounters:` (logic), `page === "staff"` (ambassador desk) and `modal === "reveal"` (stamp animation). |
-| `src/styles.css` | The visual system. The encounter layer is the final section. |
-| `supabase/schema.sql` | Production data model and security design. |
-| `public/sw.js`, `public/manifest.webmanifest` | Installable app with offline reload. |
-| `src/imageFallback.ts` | Branded fallback for images that fail to load. |
+| `beyond-demo-v3` | `{ locale, role, stamps[], biz[], ops[], applied[], feedback[], feedbackBusinessId, savedPlaces[], showcase, deskAmbassadorId }` |
+| `beyond-memories` | `Memory[]`: `{ stampId, rating 1–5, note, photo? (resized JPEG), date }` |
+| `beyond-id` | The device's BEYOND ID, `BYD-XXXX-XXXX` |
+| `presentation:*` | The same keys for the `/demo/` build, so the two builds never mix |
 
-## 8. Verification we actually ran
+Core types:
+- **`Stamp`** (`src/data.ts`): `{ id, placeId, businessId?, title, arTitle, story, arStory, earned, date, ambassadorId?, …design fields }`.
+- **`Feedback`**: `{ businessId, serviceRating, qualityRating, experienceRating, message, date }`. No visitor identity is stored with it.
+- **Content** (`src/encounters.ts`): `Ambassador { id, name, ar, role, arRole, stampIds[] }`, `encounterStories[stampId]` (bilingual teaser and story), `Trail { stampIds[], keepsake, bonus }`, and `achievements[]` (pure functions of the passport).
 
-- `npm run typecheck` and `npm run build`: both pass.
-- The SHA-256 implementation was compared against Node's `crypto` on 6 inputs, including Arabic text and inputs that span block boundaries.
-- **Two-phone test:** two isolated headless browser sessions acting as separate phones, driven only through the UI:
-  - a wrong visitor code is rejected
-  - the correct code verifies
-  - a stamp code is issued
-  - a wrong stamp code is rejected
-  - the correct code adds the stamp, with the right ambassador, to the visitor only (the ambassador's browser stays at 0 stamps)
-  - the "First encounter" milestone appears
-  - a memory with rating and photo is saved
-  - the postcard renders
-- **Full click-through crawl:** 206 button presses across every tab of all four roles, in English and in Arabic. No page errors, and no horizontal overflow at 390 px.
-- **Flow test:**
-  - a business submission is hidden until admin approval
-  - an ambassador can then issue it
-  - verified feedback reaches the business view
-  - data survives a page reload
-- Offline reload verified with the network disabled.
-- **Not done:** testing on physical iOS or Android devices, a native-speaker review of the Arabic, an automated test suite in the repository, and applying the SQL to a database. External photos could not be loaded in our test environment (blocked network), so we verified the branded fallback rather than the photos themselves.
+### 4.4 Data structure for production (designed, not deployed)
 
-## 9. Known limits
+`supabase/schema.sql` describes the multi-user version, with row-level security enabled on all 13 tables:
 
-- Everything is stored on each device. Clearing browser data clears the passport.
-- Destination photos are hotlinked from Unsplash and official Abu Dhabi tourism and culture sites, with credits in the gallery. Images from commercial sites were removed. Before a public launch, every photo needs licensing or replacing.
-- Ambassador stories are short editorial texts, not recorded testimony. In a live programme, real youth ambassadors would write or record them with consent and supervision.
+```mermaid
+erDiagram
+  profiles ||--o{ profile_roles : has
+  profiles ||--o{ businesses : owns
+  businesses ||--o{ offerings : sells
+  destinations ||--o{ stamp_templates : "stamp for"
+  businesses ||--o{ stamp_templates : "stamp for"
+  profiles ||--o{ scan_tokens : "visitor requests"
+  stamp_templates ||--o{ passport_stamps : "issued as"
+  profiles ||--o{ passport_stamps : "visitor holds / staff issues"
+  passport_stamps ||--o{ business_feedback : "unlocks"
+  businesses ||--o{ business_feedback : receives
+  profiles ||--o{ opportunities : posts
+  opportunities ||--o{ opportunity_applications : receives
+  profiles ||--o{ admin_audit : "actions logged"
+```
+
+`business_feedback.passport_stamp_id` is required, so feedback without a verified encounter is impossible at the database level. `issue_scan_token()` and `redeem_scan_token()` replace the on-device key: tokens are single-use, expire after 2 minutes, can be redeemed only by staff, are redeemed atomically, and every redemption is audited.
+
+---
+
+## 5. Technical notes
+
+**Stack:** React 19, TypeScript and Vite 6. The app is a single-page progressive web app with no backend. Hosting is GitHub Pages, deployed by GitHub Actions on every push to `main`.
+
+### Run it
+
+Requirements: Node.js 20 or newer, and npm.
+
+```bash
+npm ci                 # install exact dependency versions
+npm run dev            # dev server; on a phone on the same Wi-Fi, open the "Network" URL
+npm test               # 28 unit tests (Vitest), about 1 second
+npm run typecheck      # TypeScript, strict mode
+npm run build          # production build → dist/
+npm run build:demo     # presentation build with sample data → dist/demo/
+```
+
+Optional browser test of the two-phone handshake:
+
+```bash
+npm run build && npx vite preview --port 4173 &
+npm i --no-save playwright && npx playwright install chromium
+npm run test:e2e       # two isolated browsers drive the handshake through the UI
+```
+
+### Where things are
+
+| File | What it does |
+|---|---|
+| `src/handshake.ts` | BEYOND ID, rotating visitor codes, and stamp codes. Contains a self-contained SHA-256/HMAC in plain TypeScript: browsers only allow `crypto.subtle` on https, and this way the handshake also works on a local network or offline. |
+| `src/encounters.ts` | Ambassadors, the 12 bilingual encounter stories, 4 trails, 5 milestones. |
+| `src/postcard.ts` | The bilingual journey postcard, drawn on a canvas at 1080 × 1350. |
+| `src/demoMode.ts` | Sample data for the `/demo/` build, and `feedbackThemes()`: keyword rules that group comments into strengths and issues. |
+| `src/App.tsx` | All screens and state. Search for `Encounters:` (logic), `page === "staff"` (ambassador desk), `modal === "reveal"` (stamp animation). |
+| `src/styles.css` | The "Liwa at dusk" design system. |
+| `public/sw.js`, `public/manifest.webmanifest` | Installable app; it reloads with no network. |
+| `supabase/schema.sql` | The production data model and security design (§4.4). |
+| `tests/` | Unit tests and the two-phone end-to-end check. |
+| `.github/workflows/` | CI (typecheck, tests and both builds) and the Pages deploy, which runs the tests first. |
+
+---
+
+## 6. Novelty
+
+1. **A stamp proves you met someone, not that you stood somewhere.** Most passport and check-in apps use GPS or a QR code on a wall. In BEYOND, a stamp exists only when a named person issues it to you in person. It carries their name and unlocks *their* story. *Where to see it:* the stamp reveal (screenshot 04) and the passport.
+2. **An offline, two-device handshake with no server.** It uses a rotating 6-digit presence code plus an 8-character stamp code bound to *visitor × place × ambassador × day*. It works in the desert with no signal, and a code is useless to anyone else. *Where to see it:* `src/handshake.ts`, `tests/handshake.test.ts`, and §1 on two phones.
+3. **Feedback that can't be faked.** A business can only receive feedback from someone an ambassador verified on site. This is enforced in the app today, and by a `NOT NULL` foreign key in the production schema. *Where to see it:* a business page without and with its stamp, and `business_feedback` in `supabase/schema.sql`.
+4. **Youth as storytellers, not just staff.** The ambassador is the verifier *and* the storyteller, which gives young Emiratis a real role in tourism. *Where to see it:* the Ambassador desk and the admin ambassador roster.
+5. **Trails that move visitors outward.** *Beyond the Gate* rewards encounters further from the festival grounds. *Where to see it:* Passport → trails.
+6. **Fully bilingual from the ground up.** Every screen, story and postcard exists in English and in Arabic (right to left), each with its own typography. *Where to see it:* tap **العربية**.
+
+---
+
+## 7. What is real
+
+| Part | Status | Details |
+|---|---|---|
+| Bilingual UI, right-to-left layout, mobile layout | **Live** | Checked at 390 px in both languages, with no horizontal overflow. |
+| Two-device handshake (ID, rotating code, stamp code) | **Live, prototype security** | Real HMAC-SHA256 maths, run on each phone. **The key ships inside the app, so a technical user could forge codes.** The production design moves the key to a server (§4.4). |
+| Ambassador-signed stamps, stories, trails, milestones | **Live** | The logic is real. **The 3 ambassadors and their stories are fictional.** |
+| Memories (rating, note, photo) | **Live** | Photos are resized and stored only in that browser; nothing is uploaded. |
+| Journey postcard | **Live** | Drawn on the device. Save, or share through the phone's share sheet. |
+| Verified-visitor feedback → business view | **Live on one device** | There is no shared database, so a business sees feedback only on the same device it was given on. |
+| Business submission → admin approval → issuable stamp | **Live on one device** | Same limitation. |
+| Installable app, offline reload | **Live** | Tested with the network switched off. |
+| Feedback summary ("Keep doing / Worth fixing") | **Live, keyword rules** | **Not AI.** Transparent keyword patterns in `src/demoMode.ts`. It works on any listing with 3 or more responses. |
+| BEYOND Guide (chat button) | **Rule-based** | Curated bilingual answers. **Not generative AI.** |
+| Presentation demo (`/demo/`) | **Sample data** | Sara, her memories and all the business reviews are **written for the demo**. Its photos are credited stock and destination images, not visitor photos. |
+| Businesses, products, prices, youth roles | **Sample data** | Six fictional businesses labelled "Demo". No real vendors. |
+| Role switcher (DEMO VIEW) | **Simulated** | Lets one person play every role. It grants no real permissions. |
+| Accounts, shared database, server-side token redemption | **Designed, not deployed** | `supabase/schema.sql` has not been applied to a database and has not been tested. |
+| QR scanning, partner rewards | **Planned** | Codes are typed for now. Rewards would come only with real, signed partners, and none exist. |
+
+---
+
+## 8. Known limits
+
+- **One device, no shared backend.** Each phone keeps its own data, and clearing the browser clears the passport.
+- **Prototype security.** The handshake key is in the client code (§7). It is suitable for a demonstration, not for a public launch.
+- **Content.** Ambassadors and stories are short editorial texts, not recorded testimony. Real ambassadors would write or record their own stories, with consent and supervision.
+- **Images.** Destination photos are hotlinked from Unsplash and official Abu Dhabi tourism and culture pages, with credits shown. Every photo would need licensing or replacing before a launch.
+- **Code structure.** Most screens live in one large `src/App.tsx`. The core logic (handshake, encounters, postcard, themes) is in separate, tested modules.
+- **Not yet done:**
+  - user research with real visitors, ambassadors or businesses
+  - testing on a range of physical iOS and Android phones
+  - a native-speaker review of the Arabic
+  - applying and testing the SQL schema
+
+### What we verified
+- `npm run typecheck`, `npm test` (28 tests) and both builds pass, and CI runs them on every push.
+- SHA-256 matches Node's `crypto`, including for Arabic text and inputs that cross block boundaries.
+- **Two-phone end-to-end check:**
+  - a wrong visitor code is rejected; the right one verifies
+  - a made-up stamp code is rejected; the real one lands on the visitor's phone, signed by the right ambassador
+  - the ambassador's phone gets no stamp
+  - no page errors
+- **Click-through crawl:** 207 button presses across every tab of all four roles, in English and Arabic, with no page errors and no overflow at 390 px.
+- **Flow check:**
+  - a business submission stays hidden until approval
+  - after approval, an ambassador can issue it
+  - feedback from a verified visitor reaches the business view
+  - data survives a reload
+- Offline reload with the network switched off.
+
+---
+
+## 9. Development history
+
+- **18 Dec 2026:** the team uploaded the original prototype (`Add files via upload` commits).
+- **19 Dec 2026:**
+  - the encounter concept, the handshake, the redesign, the presentation demo, tests and CI were added in a series of commits
+  - commits authored **Claude** were made with Claude Code, an AI coding assistant, working under the team's direction
+- The history has not been rewritten or back-dated. `git log` shows the work exactly as it happened.

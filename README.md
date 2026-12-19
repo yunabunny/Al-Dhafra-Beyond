@@ -6,7 +6,7 @@
 
 **▶ Fresh app (start from an empty passport): [https://yunabunny.github.io/Al-Dhafra-Beyond/](https://yunabunny.github.io/Al-Dhafra-Beyond/)** Both work on any phone or laptop; open either on two phones to try the ambassador handshake.
 
-**Judges: start with [JUDGES.md](JUDGES.md)** for the two-minute demo, the implemented / simulated / planned table, the architecture and code pointers.
+**Judges: start with [JUDGES.md](JUDGES.md).** It has the two-minute tour, screenshots, data-flow and data-structure diagrams, how to run and test the app, what is novel, and exactly what is live, simulated or sample data. We do not claim any partnership.
 
 ## Core journey
 
@@ -21,7 +21,7 @@ npm install
 npm run dev
 ```
 
-For a production build: `npm run build`. The app runs in a local interactive demo without authentication, database access, AI credentials or paid services.
+Tests: `npm test` (unit tests) and `npm run test:e2e` (two-phone browser check; see JUDGES.md §5). Production build: `npm run build`; presentation build: `npm run build:demo`. The app runs in a local interactive demo without authentication, database access, AI credentials or paid services.
 
 ## What is implemented in the demo
 
@@ -56,7 +56,7 @@ No continuous location tracking, facial recognition, or direct user-to-user mess
 
 ## Validation status
 
-`npm run typecheck` and `npm run build` pass (Node 20+). The two-device handshake, memories, postcard and offline reload were verified in a headless browser; see JUDGES.md §7 for exactly what was and was not tested.
+`npm run typecheck`, `npm test` and both builds pass (Node 20+), and CI runs them on every push. The two-device handshake, memories, postcard and offline reload were verified in a headless browser. See JUDGES.md §8 for exactly what was and was not tested.
 
 ## Project layout
 
@@ -68,8 +68,11 @@ BEYOND/
 │   ├── encounters.ts   # ambassadors, stories, trails, milestones
 │   ├── handshake.ts    # BEYOND ID, visitor codes, stamp codes
 │   ├── postcard.ts     # journey postcard
+│   ├── demoMode.ts     # /demo/ sample data + keyword feedback themes
 │   ├── main.tsx
 │   └── styles.css
+├── tests/              # Vitest unit tests + two-phone e2e check
+├── docs/screenshots/   # screenshots used in JUDGES.md
 ├── supabase/
 │   └── schema.sql
 ├── index.html
