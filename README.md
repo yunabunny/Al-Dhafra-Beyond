@@ -6,7 +6,7 @@
 
 **▶ Fresh app (start from an empty passport): [https://yunabunny.github.io/Al-Dhafra-Beyond/](https://yunabunny.github.io/Al-Dhafra-Beyond/)** Both work on any phone or laptop; open either on two phones to try the ambassador handshake.
 
-**▶ 3-minute video walkthrough: [watch](https://yunabunny.github.io/Al-Dhafra-Beyond/video/beyond-walkthrough.mp4)**
+**▶ 3-minute video walkthrough: [watch](https://yunabunny.github.io/Al-Dhafra-Beyond/video/beyond-walkthrough.mp4)** · [Arabic version (العربية)](https://yunabunny.github.io/Al-Dhafra-Beyond/video/beyond-walkthrough-ar.mp4)
 
 **Full project overview on one page:** [BEYOND on Notion](https://app.notion.com/p/BEYOND-43bf7331304080e29949d2d0087ac433)
 

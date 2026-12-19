@@ -8,6 +8,7 @@ Everything the judges need is in this one file:
 | | Section |
 |---|---|
 | 3-minute video walkthrough | [Watch](#watch-the-3-minute-walkthrough) |
+| The same walkthrough in Arabic | [Watch (العربية)](https://yunabunny.github.io/Al-Dhafra-Beyond/video/beyond-walkthrough-ar.mp4) |
 | Full project overview on one page (Notion) | [Open](https://app.notion.com/p/BEYOND-43bf7331304080e29949d2d0087ac433) |
 | Links and a two-minute tour | [§1](#1-open-it-now) |
 | Partnership bonus | [§2](#2-partnership-bonus-not-claimed) |
@@ -25,6 +26,8 @@ Everything the judges need is in this one file:
 [![BEYOND 3-minute walkthrough: visitors, ambassadors, businesses and admins](docs/video/walkthrough-poster.jpg)](https://yunabunny.github.io/Al-Dhafra-Beyond/video/beyond-walkthrough.mp4)
 
 **▶ [Play the video (3:00, 1080p)](https://yunabunny.github.io/Al-Dhafra-Beyond/video/beyond-walkthrough.mp4)** · file in the repository: [`public/video/beyond-walkthrough.mp4`](public/video/beyond-walkthrough.mp4)
+
+**▶ [Arabic version (3:00, العربية)](https://yunabunny.github.io/Al-Dhafra-Beyond/video/beyond-walkthrough-ar.mp4)** · the same walkthrough with the app, captions and characters in Arabic · file: [`public/video/beyond-walkthrough-ar.mp4`](public/video/beyond-walkthrough-ar.mp4)
 
 The video covers every role in turn:
 - **Visitors:** local businesses, places, the Ask BEYOND guide, earning a stamp on two phones, memories, the passport, the postcard and verified feedback.
