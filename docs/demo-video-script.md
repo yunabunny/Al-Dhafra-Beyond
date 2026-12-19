@@ -67,8 +67,8 @@
 
 **On screen:** screen recording of Phone A.
 1. Show the Home screen: the **"Places show. / People tell."** hero, the trail chips, and the **Your next encounter** card (Meet Hessa · Sidr & Scent Lab).
-2. Tap **Discover**. Scroll slowly through the destination cards: Liwa Oasis, Tal Moreeb, Delma Island, Sir Bani Yas.
-3. Open **Liwa Oasis** and let its photo gallery and description play for 2 seconds.
+2. Tap **Discover**. Scroll slowly through the destination cards: Liwa, Mahader Liwa, Jebel Dhanna, Delma, Al Mirfa, Madinat Zayed.
+3. Tap the **Liwa** card photo to open **Liwa Oasis**, then tap the gallery’s next arrow twice.
 4. Tap back, then **Businesses**. Show the six categories, then open one listing.
 
 **Lower third:** *Sara · sample visitor*
