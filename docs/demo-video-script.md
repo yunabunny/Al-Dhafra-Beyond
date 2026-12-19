@@ -163,6 +163,17 @@
 
 ---
 
+## Scene 7b · Youth: two passports (optional, +20 s)
+
+**On screen:** screen recording.
+1. **DEMO VIEW → Ambassador → My passport** (Hessa). Show the clay cover: **26 encounters hosted**, then scroll past the training stamps and the hosting stamps.
+2. **DEMO VIEW → Visitor → Youth.** Show **"Don't see your idea? Propose your own role."** and the approved role under **Roles young people proposed**.
+
+**Voiceover:**
+> And the young people who host? They get a passport too.
+> Visitors collect people. Ambassadors collect experience: training, every encounter they hosted, and stories in their own words.
+> And if the role they want doesn't exist yet, they can propose it.
+
 ## Scene 8 · Built for the UAE, and a keepsake to take home (3:25–3:40)
 
 **On screen:**

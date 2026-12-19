@@ -44,6 +44,11 @@ Both links work on any phone or laptop browser, with no sign-up and no install. 
 
 The two phones never talk to each other or to a server. Each checks the codes itself, so this works with no signal at all.
 
+### Youth: Ambassador Passport and your own role (one device, presentation demo)
+1. **DEMO VIEW → Ambassador → My passport** (choose **Hessa**). Her private passport shows 26 encounters hosted, training stamps signed by a sample supervisor, hosting stamps per place, the Story Studio and milestones.
+2. **DEMO VIEW → Admin.** Under *Ambassador stories*, publish Hessa's pending story. Under *Youth proposals*, approve the Sadu corner idea, or decline it, which requires a kind note.
+3. **DEMO VIEW → Visitor → Youth.** The approved idea now appears under *Roles young people proposed*. Tap **Propose a role** to submit your own idea for review.
+
 ### Business → admin → ambassador (one device)
 1. **Business → Add another listing.** Submit a listing and design its stamp. It stays hidden from visitors until it is approved.
 2. **Admin → Approve demo.** The listing goes public and gets a stamp slot.
@@ -79,6 +84,10 @@ BEYOND is software only and needs no custom hardware. It runs in the browser of 
 | Business: feedback summary | Arabic (right to left) | Admin |
 |---|---|---|
 | <img src="docs/screenshots/10-business-feedback-themes.png" width="190"> | <img src="docs/screenshots/11-arabic-passport.png" width="190"> | <img src="docs/screenshots/12-admin.png" width="190"> |
+
+| Ambassador Passport (private) | Youth: propose your own role |
+|---|---|
+| <img src="docs/screenshots/13-ambassador-passport.png" width="190"> | <img src="docs/screenshots/14-youth-propose-role.png" width="190"> |
 
 *Our test environment blocks external image hosts, so photos appear as the built-in dune illustration in some screenshots. On the live links, the destination photos load normally.*
 
@@ -138,6 +147,7 @@ All prototype data lives in the browser's `localStorage`. Nothing is sent anywhe
 | `beyond-demo-v3` | `{ locale, role, stamps[], biz[], ops[], applied[], feedback[], feedbackBusinessId, savedPlaces[], showcase, deskAmbassadorId }` |
 | `beyond-memories` | `Memory[]`: `{ stampId, rating 1–5, note, photo? (resized JPEG), date }` |
 | `beyond-id` | The device's BEYOND ID, `BYD-XXXX-XXXX` |
+| `beyond-youth` | `{ training{ambassadorId: [{id, date}]}, hosted[{ambassadorId, stampId, count, last}], stories[], proposals[] }`. It stores no visitor IDs or names. |
 | `presentation:*` | The same keys for the `/demo/` build, so the two builds never mix |
 
 Core types:
@@ -181,7 +191,7 @@ Requirements: Node.js 20 or newer, and npm.
 ```bash
 npm ci                 # install exact dependency versions
 npm run dev            # dev server; on a phone on the same Wi-Fi, open the "Network" URL
-npm test               # 28 unit tests (Vitest), about 1 second
+npm test               # 33 unit tests (Vitest), about 1 second
 npm run typecheck      # TypeScript, strict mode
 npm run build          # production build → dist/
 npm run build:demo     # presentation build with sample data → dist/demo/
@@ -202,6 +212,7 @@ npm run test:e2e       # two isolated browsers drive the handshake through the U
 | `src/handshake.ts` | BEYOND ID, rotating visitor codes, and stamp codes. Contains a self-contained SHA-256/HMAC in plain TypeScript: browsers only allow `crypto.subtle` on https, and this way the handshake also works on a local network or offline. |
 | `src/encounters.ts` | Ambassadors, the 12 bilingual encounter stories, 4 trails, 5 milestones. |
 | `src/postcard.ts` | The bilingual journey postcard, drawn on a canvas at 1080 × 1350. |
+| `src/youth.ts` | The Ambassador Passport (training, hosting log, milestones), Story Studio submissions and youth role proposals. |
 | `src/demoMode.ts` | Sample data for the `/demo/` build, and `feedbackThemes()`: keyword rules that group comments into strengths and issues. |
 | `src/App.tsx` | All screens and state. Search for `Encounters:` (logic), `page === "staff"` (ambassador desk), `modal === "reveal"` (stamp animation). |
 | `src/styles.css` | The "Liwa at dusk" design system. |
@@ -219,7 +230,9 @@ npm run test:e2e       # two isolated browsers drive the handshake through the U
 3. **Feedback that can't be faked.** A business can only receive feedback from someone an ambassador verified on site. This is enforced in the app today, and by a `NOT NULL` foreign key in the production schema. *Where to see it:* a business page without and with its stamp, and `business_feedback` in `supabase/schema.sql`.
 4. **Youth as storytellers, not just staff.** The ambassador is the verifier *and* the storyteller, which gives young Emiratis a real role in tourism. *Where to see it:* the Ambassador desk and the admin ambassador roster.
 5. **Trails that move visitors outward.** *Beyond the Gate* rewards encounters further from the festival grounds. *Where to see it:* Passport → trails.
-6. **Fully bilingual from the ground up.** Every screen, story and postcard exists in English and in Arabic (right to left), each with its own typography. *Where to see it:* tap **العربية**.
+6. **Two passports: visitors collect people, young people collect experience.** Each ambassador has a private passport. It holds training stamps, a hosting log filled automatically from the stamp codes they issue, and milestones. It records places and counts, never visitor identities. *Where to see it:* Ambassador → My passport, and `src/youth.ts`.
+7. **Young people write the stories and invent their own roles.** In the Story Studio, an ambassador writes their own story. Once an admin publishes it, visitors unlock it instead of the sample text. On the Youth page, anyone can propose a role that doesn't exist yet. An adult reviewer approves it, or declines it with a required note, and approved ideas are listed publicly. *Where to see it:* Youth → *Propose a role*, Admin → *Youth proposals* and *Ambassador stories*.
+8. **Fully bilingual from the ground up.** Every screen, story and postcard exists in English and in Arabic (right to left), each with its own typography. *Where to see it:* tap **العربية**.
 
 ---
 
@@ -234,6 +247,9 @@ npm run test:e2e       # two isolated browsers drive the handshake through the U
 | Journey postcard | **Live** | Drawn on the device. Save, or share through the phone's share sheet. |
 | Verified-visitor feedback → business view | **Live on one device** | There is no shared database, so a business sees feedback only on the same device it was given on. |
 | Business submission → admin approval → issuable stamp | **Live on one device** | Same limitation. |
+| Ambassador Passport (training, hosting log, milestones) | **Live on one device** | The hosting log fills from real stamp codes issued at the desk. Training sign-off is **simulated** with a "Demo: supervisor sign-off" button. In the presentation demo, Hessa's numbers are **sample data**. |
+| Story Studio → admin publish → visitors unlock the youth story | **Live on one device** | Tested end to end: the published story replaces the sample text in the visitor's stamp reveal. |
+| Youth role proposals → admin approve/decline → public listing | **Live on one device** | Declining requires a note. Under-18s must confirm a guardian knows. No contact details are collected. The two sample proposals in the demo are **written for the demo**. |
 | Installable app, offline reload | **Live** | Tested with the network switched off. |
 | Feedback summary ("Keep doing / Worth fixing") | **Live, keyword rules** | **Not AI.** Transparent keyword patterns in `src/demoMode.ts`. It works on any listing with 3 or more responses. |
 | BEYOND Guide (chat button) | **Rule-based** | Curated bilingual answers. **Not generative AI.** |
@@ -259,20 +275,27 @@ npm run test:e2e       # two isolated browsers drive the handshake through the U
   - applying and testing the SQL schema
 
 ### What we verified
-- `npm run typecheck`, `npm test` (28 tests) and both builds pass, and CI runs them on every push.
+- `npm run typecheck`, `npm test` (33 tests) and both builds pass, and CI runs them on every push.
 - SHA-256 matches Node's `crypto`, including for Arabic text and inputs that cross block boundaries.
 - **Two-phone end-to-end check:**
   - a wrong visitor code is rejected; the right one verifies
   - a made-up stamp code is rejected; the real one lands on the visitor's phone, signed by the right ambassador
   - the ambassador's phone gets no stamp
   - no page errors
-- **Click-through crawl:** 207 button presses across every tab of all four roles, in English and Arabic, with no page errors and no overflow at 390 px.
+- **Click-through crawl:** 214 button presses across every tab of all four roles, in English and Arabic, with no page errors and no overflow at 390 px.
 - **Flow check:**
   - a business submission stays hidden until approval
   - after approval, an ambassador can issue it
   - feedback from a verified visitor reaches the business view
   - data survives a reload
 - Offline reload with the network switched off.
+- **Youth flow check:**
+  - a story written in the Story Studio is published by admin, and a visitor stamped afterwards unlocks that story
+  - the hosting count rises with each issued code
+  - a proposal from an under-18 is blocked until guardian awareness is confirmed
+  - declining without a note is refused
+  - an approved proposal appears publicly and survives a reload
+  - no horizontal overflow in English or Arabic
 
 ---
 

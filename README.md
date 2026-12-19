@@ -10,7 +10,7 @@
 
 ## Core journey
 
-Discover a place or maker → show your BEYOND pass (ID + 6-digit live code) to the ambassador → the ambassador verifies it on their own phone and gives you a stamp code → the stamp, signed by them, unlocks their story → add a rating, note and photo as a private memory → trails suggest your next encounter → finish with a bilingual journey postcard. Businesses receive feedback only from visitors with a verified encounter.
+Discover a place or maker → show your BEYOND pass (ID + 6-digit live code) to the ambassador → the ambassador verifies it on their own phone and gives you a stamp code → the stamp, signed by them, unlocks their story → add a rating, note and photo as a private memory → trails suggest your next encounter → finish with a bilingual journey postcard. Businesses receive feedback only from visitors with a verified encounter. Young ambassadors keep a private Ambassador Passport (training, encounters hosted, milestones), write their own encounter stories for admin approval, and can propose roles that don't exist yet.
 
 ## Run
 
@@ -69,6 +69,7 @@ BEYOND/
 │   ├── handshake.ts    # BEYOND ID, visitor codes, stamp codes
 │   ├── postcard.ts     # journey postcard
 │   ├── demoMode.ts     # /demo/ sample data + keyword feedback themes
+│   ├── youth.ts        # Ambassador Passport, Story Studio, youth role proposals
 │   ├── main.tsx
 │   └── styles.css
 ├── tests/              # Vitest unit tests + two-phone e2e check
