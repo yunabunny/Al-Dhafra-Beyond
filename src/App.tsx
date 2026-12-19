@@ -2370,8 +2370,8 @@ function App() {
                     <b>{t("Privacy by design", "الخصوصية أولاً")}</b>
                     <p>
                       {t(
-                        "No continuous location tracking or private messaging. Feedback is anonymous by default; this demo does not collect contact details.",
-                        "لا يوجد تتبع مستمر للموقع أو مراسلات خاصة. الملاحظات مجهولة افتراضياً؛ ولا يجمع هذا العرض بيانات الاتصال.",
+                        "No continuous location tracking or private messaging. Feedback is anonymous by default; visitors' contact details are never collected. Only businesses choose to list their own.",
+                        "لا يوجد تتبع مستمر للموقع أو مراسلات خاصة. الملاحظات مجهولة افتراضياً؛ ولا تُجمع بيانات تواصل الزوار أبداً، والأعمال وحدها تختار عرض بيانات تواصلها.",
                       )}
                     </p>
                   </div>
