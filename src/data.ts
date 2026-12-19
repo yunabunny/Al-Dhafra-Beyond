@@ -1,3 +1,4 @@
+import type { BusinessContact } from "./contact";
 export type Locale = "en" | "ar";
 export type Role = "visitor" | "business" | "youth" | "staff" | "admin";
 export type GalleryImage = {
@@ -77,6 +78,7 @@ export type Business = {
   youthLed: boolean;
   hours: string;
   phone: string;
+  contact?: BusinessContact;
   stampDesign?: StampDesign;
   items: { id: string; name: string; ar: string; price: string; type: string }[];
 };

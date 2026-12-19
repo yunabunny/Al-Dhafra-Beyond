@@ -71,6 +71,7 @@ BEYOND/
 │   ├── handshake.ts    # BEYOND ID, visitor codes, stamp codes
 │   ├── postcard.ts     # journey postcard
 │   ├── demoMode.ts     # /demo/ sample data + keyword feedback themes
+│   ├── contact.ts      # Business contact details → safe links
 │   ├── youth.ts        # Ambassador Passport, Story Studio, youth role proposals
 │   ├── main.tsx
 │   └── styles.css

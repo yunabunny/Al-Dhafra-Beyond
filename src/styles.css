@@ -873,3 +873,19 @@ html body .app .amb-cover h2{color:#FFF7EC;margin:6px 0 8px}
 html body .app .amb-cover .eyebrow,html body .app .propose-card .eyebrow{color:#F6C98A!important}
 .amb-count{font-size:15px;min-width:58px;height:58px}
 html body .app .propose-card .primary-btn{background:#E9A54A!important;color:#1A2245!important;border-color:#E9A54A!important}
+/* Business contact details */
+.contact-fieldset{border:1px solid #E2D6C5;border-radius:14px;padding:12px 14px 14px;margin:4px 0;min-width:0}
+.contact-fieldset legend{font-weight:700;font-size:12px;padding:0 6px;color:var(--burgundy,#7A3A22)}
+.contact-fieldset>p{font-size:11px;line-height:1.55;color:#7E7568;margin:0 0 10px}
+.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.contact-grid label{min-width:0}
+.contact-grid input{width:100%;min-width:0}
+.contact-links{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 18px}
+.contact-link{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #E2D6C5;border-radius:12px;background:#FFFBF5;color:#1A2245;text-decoration:none;min-width:0}
+.contact-link>svg{flex:none;color:#A9512F}
+.contact-link span{display:flex;flex-direction:column;min-width:0}
+.contact-link small{font-size:10px;color:#7E7568}
+.contact-link b{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.contact-empty{font-size:12px;color:#7E7568;margin:6px 0 16px}
+.contact-review{display:block;margin-top:3px;color:#7E7568;overflow-wrap:anywhere}
+.contact-link[href^="mailto:"]{grid-column:1/-1}

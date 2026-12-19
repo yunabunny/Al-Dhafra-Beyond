@@ -210,7 +210,7 @@ Requirements: Node.js 20 or newer, and npm.
 ```bash
 npm ci                 # install exact dependency versions
 npm run dev            # dev server; on a phone on the same Wi-Fi, open the "Network" URL
-npm test               # 33 unit tests (Vitest), about 1 second
+npm test               # 37 unit tests (Vitest), about 1 second
 npm run typecheck      # TypeScript, strict mode
 npm run build          # production build → dist/
 npm run build:demo     # presentation build with sample data → dist/demo/
@@ -231,6 +231,7 @@ npm run test:e2e       # two isolated browsers drive the handshake through the U
 | `src/handshake.ts` | BEYOND ID, rotating visitor codes, and stamp codes. Contains a self-contained SHA-256/HMAC in plain TypeScript: browsers only allow `crypto.subtle` on https, and this way the handshake also works on a local network or offline. |
 | `src/encounters.ts` | Ambassadors, the 12 bilingual encounter stories, 4 trails, 5 milestones. |
 | `src/postcard.ts` | The bilingual journey postcard, drawn on a canvas at 1080 × 1350. |
+| `src/contact.ts` | Business contact details: validates what owners type and builds safe `tel:`, `mailto:`, WhatsApp, Instagram, TikTok and website links. |
 | `src/youth.ts` | The Ambassador Passport (training, hosting log, milestones), Story Studio submissions and youth role proposals. |
 | `src/demoMode.ts` | Sample data for the `/demo/` build, and `feedbackThemes()`: keyword rules that group comments into strengths and issues. |
 | `src/App.tsx` | All screens and state. Search for `Encounters:` (logic), `page === "staff"` (ambassador desk), `modal === "reveal"` (stamp animation). |
@@ -266,6 +267,7 @@ npm run test:e2e       # two isolated browsers drive the handshake through the U
 | Journey postcard | **Live** | Drawn on the device. Save, or share through the phone's share sheet. |
 | Verified-visitor feedback → business view | **Live on one device** | There is no shared database, so a business sees feedback only on the same device it was given on. |
 | Business submission → admin approval → issuable stamp | **Live on one device** | Same limitation. |
+| Business contact details (phone, WhatsApp, email, Instagram, TikTok, website) | **Live on one device** | Optional, entered by the business and shown on its listing only after admin approval. `src/contact.ts` turns them into `tel:`, `mailto:` or `https://` links only, and refuses anything else. The six sample businesses have **no contact details**, so none are invented. |
 | Ambassador Passport (training, hosting log, milestones) | **Live on one device** | The hosting log fills from real stamp codes issued at the desk. Training sign-off is **simulated** with a "Demo: supervisor sign-off" button. In the presentation demo, Hessa's numbers are **sample data**. |
 | Story Studio → admin publish → visitors unlock the youth story | **Live on one device** | Tested end to end: the published story replaces the sample text in the visitor's stamp reveal. |
 | Youth role proposals → admin approve/decline → public listing | **Live on one device** | Declining requires a note. Under-18s must confirm a guardian knows. No contact details are collected. The two sample proposals in the demo are **written for the demo**. |
@@ -294,7 +296,7 @@ npm run test:e2e       # two isolated browsers drive the handshake through the U
   - applying and testing the SQL schema
 
 ### What we verified
-- `npm run typecheck`, `npm test` (33 tests) and both builds pass, and CI runs them on every push.
+- `npm run typecheck`, `npm test` (37 tests) and both builds pass, and CI runs them on every push.
 - SHA-256 matches Node's `crypto`, including for Arabic text and inputs that cross block boundaries.
 - **Two-phone end-to-end check:**
   - a wrong visitor code is rejected; the right one verifies

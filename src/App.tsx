@@ -66,7 +66,11 @@ import {
   ImagePlus,
   KeyRound,
   Route,
+  Phone,
+  Mail,
+  AtSign,
 } from "lucide-react";
+import { contactKinds, contactLinks, cleanContact, invalidContactFields, type BusinessContact, type ContactKind } from "./contact";
 import {
   ambassadors,
   ambassadorFor,
@@ -464,6 +468,7 @@ function App() {
     area: string;
     description: string;
     price: string;
+    contact: BusinessContact;
     stampDesign: StampDesign;
   }>({
     name: "",
@@ -472,6 +477,7 @@ function App() {
     area: "Liwa Village",
     description: "",
     price: "",
+    contact: {},
     stampDesign: { ...defaultStampDesign },
   });
   const [newOp, setNewOp] = useState<{
@@ -1148,6 +1154,15 @@ function App() {
       );
       return;
     }
+    const badContact = invalidContactFields(newItem.contact);
+    if (badContact.length) {
+      const names = badContact.map((k) => contactKinds.find((x) => x.kind === k)!).map((x) => t(x.en, x.ar));
+      notify(
+        t(`Check these contact details: ${names.join(", ")}.`, `تحقق من بيانات التواصل: ${names.join("، ")}.`),
+        "error",
+      );
+      return;
+    }
     const id = `b-${Date.now()}`;
     const b: Business = {
       id,
@@ -1162,6 +1177,7 @@ function App() {
       youthLed: false,
       hours: "Not provided",
       phone: "",
+      contact: cleanContact(newItem.contact),
       stampDesign: { ...newItem.stampDesign },
       items: [
         {
@@ -1181,6 +1197,7 @@ function App() {
       area: "Liwa Village",
       description: "",
       price: "",
+      contact: {},
       stampDesign: { ...defaultStampDesign },
     });
     setModal(null);
@@ -3246,6 +3263,11 @@ function App() {
                           {b.category} · {b.area} ·{" "}
                           {b.youthLed ? t("Youth-led", "بقيادة الشباب") : t("Business", "نشاط تجاري")}
                         </small>
+                        {contactLinks(b.contact).length > 0 && (
+                          <small dir="ltr" className="contact-review">
+                            {contactLinks(b.contact).map((c) => c.text).join(" · ")}
+                          </small>
+                        )}
                       </div>
                       <div>
                         <button
@@ -3674,6 +3696,30 @@ function App() {
                   <span className="youth-chip">{t("Youth-led", "بقيادة الشباب")}</span>
                 )}
               </div>
+              <h3>{t("Contact", "التواصل")}</h3>
+              {contactLinks(selectedBiz.contact).length ? (
+                <div className="contact-links">
+                  {contactLinks(selectedBiz.contact).map((c) => (
+                    <a
+                      key={c.kind}
+                      className="contact-link"
+                      href={c.href}
+                      target={c.href.startsWith("https:") ? "_blank" : undefined}
+                      rel="noopener noreferrer"
+                    >
+                      <ContactIcon kind={c.kind} />
+                      <span>
+                        <small>{t(contactKinds.find((k) => k.kind === c.kind)!.en, contactKinds.find((k) => k.kind === c.kind)!.ar)}</small>
+                        <b dir="ltr">{c.text}</b>
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <p className="contact-empty">
+                  {t("This business has not shared contact details yet.", "لم يشارك هذا النشاط بيانات التواصل بعد.")}
+                </p>
+              )}
               <h3>{t("What you can find", "ما يمكنك العثور عليه")}</h3>
               {selectedBiz.items.map((it) => (
                 <div className="offering-row" key={it.id}>
@@ -4101,6 +4147,31 @@ function App() {
                       placeholder="AED 25"
                     />
                   </label>
+                  <fieldset className="contact-fieldset">
+                    <legend>{t("Contact details (optional)", "بيانات التواصل (اختياري)")}</legend>
+                    <p>
+                      {t(
+                        "Shown publicly on your listing once approved. Add only business contacts you are happy for visitors to use.",
+                        "تظهر للجميع في صفحة نشاطك بعد الاعتماد. أضف فقط وسائل تواصل النشاط التي ترغب أن يستخدمها الزوار.",
+                      )}
+                    </p>
+                    <div className="contact-grid">
+                      {contactKinds.map((c) => (
+                        <label key={c.kind}>
+                          {t(c.en, c.ar)}
+                          <input
+                            dir="ltr"
+                            type={c.kind === "email" ? "email" : c.kind === "phone" || c.kind === "whatsapp" ? "tel" : "text"}
+                            value={newItem.contact[c.kind] ?? ""}
+                            onChange={(e) =>
+                              setNewItem((v) => ({ ...v, contact: { ...v.contact, [c.kind]: e.target.value } }))
+                            }
+                            placeholder={c.placeholder}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
                   <div className="stamp-designer-divider">
                     <span>{t("YOUR BUSINESS STAMP", "ختم نشاطك")}</span>
                     <p>
@@ -4809,3 +4880,11 @@ function Metric({ icon, number, label }: { icon: ReactNode; number: string; labe
   );
 }
 export default App;
+
+function ContactIcon({ kind }: { kind: ContactKind }) {
+  if (kind === "phone") return <Phone size={16} />;
+  if (kind === "whatsapp") return <MessageCircle size={16} />;
+  if (kind === "email") return <Mail size={16} />;
+  if (kind === "website") return <Globe2 size={16} />;
+  return <AtSign size={16} />;
+}
