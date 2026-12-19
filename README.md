@@ -1,12 +1,12 @@
 # BEYOND | بيوند
 
-**Why stop? Go beyond.** A bilingual, mobile-first prototype for discovering Al Dhafra through local businesses, places, community stories and a digital visit passport.
+**Places show. People tell.** A bilingual, mobile-first prototype that sends Liwa Festival visitors beyond the festival gate to meet the people behind Al Dhafra's places. Every passport stamp is an encounter with a local ambassador, signed by them, and unlocks the story they told.
+
+**Judges: start with [JUDGES.md](JUDGES.md)** for the two-minute demo, the implemented / simulated / planned table, the architecture and code pointers.
 
 ## Core journey
 
-Discover a place or local business → visit in person → have the visit simulated as verified by an ambassador in this demo → collect the matching passport stamp → open the story attached to the stamp → optionally leave private feedback for a business → discover the next experience.
-
-The home screen is deliberately compact: passport progress and the BEYOND welcome proposition only. The dedicated navigation destinations own their content: Discovery owns place listings, Businesses owns category-first business browsing, Youth owns opportunity concepts, and Passport owns the stamp journal.
+Discover a place or maker → show your BEYOND pass (ID + 6-digit live code) to the ambassador → the ambassador verifies it on their own phone and gives you a stamp code → the stamp, signed by them, unlocks their story → add a rating, note and photo as a private memory → trails suggest your next encounter → finish with a bilingual journey postcard. Businesses receive feedback only from visitors with a verified encounter.
 
 ## Run
 
@@ -29,7 +29,7 @@ For a production build: `npm run build`. The app runs in a local interactive dem
 - Business profiles include bilingual descriptions, sample offerings, location context, hours/availability caveats, passport-stamp preview and clear collection instructions. Unreviewed business drafts are hidden from public listings and the demo staff stamp desk.
 - Youth opportunity page contains five illustrative, supervised role concepts covering hosting/guiding, storytelling/photography, visitor and event support, creative workshops/performance, and support for youth-led business showcases. They are not live vacancies. Draft submissions require a named adult supervisor, eligibility statement and safeguarding plan before local admin approval; only open/approved opportunities appear on the public Youth page. There is no visitor-to-user or adult-to-minor messaging.
 - Passport includes a fixed catalogue of six destination stamps and six business stamps. New visitor mode starts with every stamp locked; showcase mode has two fictional sample visit stamps. Locked outlines remain visible, collected stamps gain full color, and each tile opens its story and collection instructions. Claiming a stamp unlocks the existing tile rather than creating a duplicate.
-- Local staff-desk simulation can update the current browser's demo passport only when the current demo visitor code is entered. This is not secure QR scanning, does not communicate with another user's device and must not be represented as production verification.
+- Ambassador desk with a two-device, offline encounter handshake (`src/handshake.ts`): the visitor shows a BEYOND ID and a 6-digit code that rotates every 2 minutes; the ambassador verifies it and issues an 8-character stamp code bound to that visitor, stamp, ambassador and day. Codes are HMAC-SHA256 with a key shipped in the app, so this is prototype-grade verification, not production security. Server-side redemption is designed in `supabase/schema.sql`.
 - Optional business feedback is available after the matching business stamp is collected in the local demo. It is structured around service, quality and experience, selectable by demo business listing, and is not a public rating or ranking. True account-level privacy is not implemented in this local prototype.
 - Business workspace, offering list, local feedback view, business admin review, and youth opportunity draft approval.
 - BEYOND Guide uses curated bilingual rules. Common greetings, passport questions, businesses, youth, destinations and Liwa questions receive relevant answers; unknown questions receive an honest limitation message. Suggested prompts submit immediately. The guide is not a generative AI service.
@@ -48,11 +48,11 @@ The interface identifies Liwa Festival and Al Dhafra without hard-coding a date-
 
 This is a prototype, not a live multi-user service. Browser state is local to one device. The included `supabase/schema.sql` is a starting schema, not proof that a database is applied or secure. Before production, implement and test: Supabase Auth; server-side role approvals and authorization; single-use expiring QR tokens redeemed atomically; rate limiting and audit trails; a verified vendor process; live data governance; business-only private feedback access; youth programme eligibility and safeguarding procedures; consent and guardian workflows where required; privacy/legal review; native-speaker review of Arabic; image licensing; accessibility and device testing; backup/restore and incident response. Never expose service-role keys in browser code.
 
-No continuous location tracking, facial recognition, or direct user-to-user messaging is implemented. The guide must not be described as a live AI assistant. Staff stamping must not be presented as secure QR verification.
+No continuous location tracking, facial recognition, or direct user-to-user messaging is implemented. The guide must not be described as a live AI assistant. The on-device handshake must not be presented as production-secure verification.
 
 ## Validation status
 
-The TypeScript/JSX files are syntax-transpiled in the packaging environment; CSS delimiter balance and ZIP integrity are checked. A full Vite production build must still be run in a connected Node environment after dependency installation. The packaging environment could not reliably reach the npm registry, so no successful `npm run build` is claimed here.
+`npm run typecheck` and `npm run build` pass (Node 20+). The two-device handshake, memories, postcard and offline reload were verified in a headless browser; see JUDGES.md §7 for exactly what was and was not tested.
 
 ## Project layout
 
@@ -61,6 +61,9 @@ BEYOND/
 ├── src/
 │   ├── App.tsx
 │   ├── data.ts
+│   ├── encounters.ts   # ambassadors, stories, trails, milestones
+│   ├── handshake.ts    # BEYOND ID, visitor codes, stamp codes
+│   ├── postcard.ts     # journey postcard
 │   ├── main.tsx
 │   └── styles.css
 ├── supabase/
