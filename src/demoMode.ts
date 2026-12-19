@@ -120,8 +120,8 @@ export function demoInitialState() {
 type Theme = { id: string; en: string; ar: string; kind: "strength" | "improve"; pattern: RegExp };
 const THEMES: Theme[] = [
   { id: "hospitality", en: "Warm hospitality", ar: "ضيافة دافئة", kind: "strength", pattern: /welcom|friendly|patient|host|majlis|remembered|guest/i },
-  { id: "taste", en: "Taste & quality", ar: "المذاق والجودة", kind: "strength", pattern: /best|excellent|delicious|fresh|saffron|cardamom/i },
-  { id: "story", en: "Storytelling", ar: "رواية الحكايات", kind: "strength", pattern: /story|explain|learn|pattern|fascinat|memorable/i },
+  { id: "taste", en: "Taste & quality", ar: "المذاق والجودة", kind: "strength", pattern: /best (gahwa|coffee|dates)|excellent|delicious|fresh|saffron|cardamom/i },
+  { id: "story", en: "Storytelling", ar: "رواية الحكايات", kind: "strength", pattern: /story|stories|explain|pattern|fascinat|memorable/i },
   { id: "value", en: "Good value", ar: "قيمة جيدة", kind: "strength", pattern: /good value|fair|worth/i },
   { id: "waiting", en: "Waiting & queues", ar: "الانتظار والطوابير", kind: "improve", pattern: /wait|queue|slow/i },
   { id: "crowding", en: "Crowding & seating", ar: "الازدحام والمقاعد", kind: "improve", pattern: /crowd|seating|busy|rushed/i },
@@ -131,23 +131,35 @@ const THEMES: Theme[] = [
   { id: "stock", en: "Running out of items", ar: "نفاد المنتجات", kind: "improve", pattern: /ran out|sold out/i },
 ];
 
-export function feedbackThemes(messages: string[]) {
+/** Each response is its text plus an average score (1–5), used to pick on-topic example quotes. */
+export type ThemeInput = { message: string; score: number };
+
+export function feedbackThemes(input: (string | ThemeInput)[]) {
+  const items = input.map((i) => (typeof i === "string" ? { message: i, score: 3 } : i));
+  const messages = items.map((i) => i.message);
+  const scoreOf = new Map(items.map((i) => [i.message, i.score]));
+  const themesOf = (m: string) => THEMES.filter((t) => t.pattern.test(m)).length;
+  const counted = THEMES.map((t) => ({ ...t, hits: messages.filter((m) => t.pattern.test(m)) })).filter(
+    (t) => t.hits.length > 0,
+  );
+  // Choose a distinct example quote per theme. Themes with the fewest matching comments choose first.
+  // A strength prefers the most positive comment and an issue the most negative; ties go to the
+  // comment that mentions the fewest other themes, so the quote stays on topic.
   const used = new Set<string>();
-  const counted = THEMES.map((t) => {
-    const hits = messages.filter((m) => t.pattern.test(m));
-    return { ...t, count: hits.length, hits };
-  })
-    .filter((t) => t.count > 0)
-    .sort((a, b) => b.count - a.count)
-    .map(({ hits, ...t }) => {
-      // Quote a different comment for each theme where possible, so examples aren't repeated.
-      const example = hits.find((m) => !used.has(m)) || hits[0];
-      used.add(example);
-      return { ...t, example };
-    });
-  const byCount = (a: { count: number }, b: { count: number }) => b.count - a.count;
+  const example = new Map<string, string>();
+  for (const t of [...counted].sort((a, b) => a.hits.length - b.hits.length)) {
+    const free = t.hits.filter((m) => !used.has(m));
+    const sign = t.kind === "strength" ? -1 : 1;
+    const rank = (m: string) => sign * (scoreOf.get(m) ?? 3) * 10 + themesOf(m);
+    const pick = (free.length ? free : t.hits).reduce((best, m) => (rank(m) < rank(best) ? m : best));
+    used.add(pick);
+    example.set(t.id, pick);
+  }
+  const result = counted
+    .map(({ hits, ...t }) => ({ ...t, count: hits.length, example: example.get(t.id)! }))
+    .sort((a, b) => b.count - a.count);
   return {
-    strengths: counted.filter((t) => t.kind === "strength").sort(byCount).slice(0, 3),
-    improve: counted.filter((t) => t.kind === "improve").sort(byCount).slice(0, 3),
+    strengths: result.filter((t) => t.kind === "strength").slice(0, 3),
+    improve: result.filter((t) => t.kind === "improve").slice(0, 3),
   };
 }

@@ -2451,7 +2451,12 @@ function App() {
               )}
               {selectedBusinessFeedback.length >= 3 &&
                 (() => {
-                  const themes = feedbackThemes(selectedBusinessFeedback.map((f) => f.message || ""));
+                  const themes = feedbackThemes(
+                    selectedBusinessFeedback.map((f) => ({
+                      message: f.message || "",
+                      score: (f.serviceRating + f.qualityRating + f.experienceRating) / 3,
+                    })),
+                  );
                   const all = selectedBusinessFeedback.map(
                     (f) => (f.serviceRating + f.qualityRating + f.experienceRating) / 3,
                   );
