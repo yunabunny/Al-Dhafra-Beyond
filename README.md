@@ -6,6 +6,8 @@
 
 **▶ Fresh app (start from an empty passport): [https://yunabunny.github.io/Al-Dhafra-Beyond/](https://yunabunny.github.io/Al-Dhafra-Beyond/)** Both work on any phone or laptop; open either on two phones to try the ambassador handshake.
 
+**▶ 3-minute video walkthrough: [watch](https://yunabunny.github.io/Al-Dhafra-Beyond/video/beyond-walkthrough.mp4)**
+
 **Judges: start with [JUDGES.md](JUDGES.md).** It has the two-minute tour, screenshots, data-flow and data-structure diagrams, how to run and test the app, what is novel, and exactly what is live, simulated or sample data. We do not claim any partnership.
 
 ## Core journey

@@ -7,6 +7,7 @@ Everything the judges need is in this one file:
 
 | | Section |
 |---|---|
+| 3-minute video walkthrough | [Watch](#watch-the-3-minute-walkthrough) |
 | Links and a two-minute tour | [§1](#1-open-it-now) |
 | Partnership bonus | [§2](#2-partnership-bonus-not-claimed) |
 | Proof it works (screenshots and how to reproduce) | [§3](#3-proof-that-it-works) |
@@ -15,6 +16,22 @@ Everything the judges need is in this one file:
 | Novelty: what is new and where to see it | [§6](#6-novelty) |
 | What is real, simulated or sample data | [§7](#7-what-is-real) |
 | Known limits and development history | [§8](#8-known-limits) · [§9](#9-development-history) |
+
+---
+
+## Watch the 3-minute walkthrough
+
+[![BEYOND 3-minute walkthrough: visitors, ambassadors, businesses and admins](docs/video/walkthrough-poster.jpg)](https://yunabunny.github.io/Al-Dhafra-Beyond/video/beyond-walkthrough.mp4)
+
+**▶ [Play the video (3:00, 1080p)](https://yunabunny.github.io/Al-Dhafra-Beyond/video/beyond-walkthrough.mp4)** · file in the repository: [`public/video/beyond-walkthrough.mp4`](public/video/beyond-walkthrough.mp4)
+
+The video covers every role in turn:
+- **Visitors:** local businesses, places, the Ask BEYOND guide, earning a stamp on two phones, memories, the passport, the postcard and verified feedback.
+- **Youth ambassadors:** the desk, the private Ambassador Passport, the Story Studio and proposing your own role.
+- **Businesses:** adding a listing and designing your own stamp with your initial, then reading verified feedback.
+- **Admins:** reviewing ambassadors, youth proposals, stories and new businesses.
+
+*How it was made:* the video is a screen recording of the live presentation demo (`/demo/`), operated automatically by a script and captured at phone size. All data in it is **sample data**. Sara, Hessa, Noura, Khalid and Fatima are **illustrative characters**, not real people. The narration is shown as captions, and there is no audio track.
 
 ---
 
@@ -90,6 +107,8 @@ BEYOND is software only and needs no custom hardware. It runs in the browser of 
 | <img src="docs/screenshots/13-ambassador-passport.png" width="190"> | <img src="docs/screenshots/14-youth-propose-role.png" width="190"> |
 
 *Our test environment blocks external image hosts, so photos appear as the built-in dune illustration in some screenshots. On the live links, the destination photos load normally.*
+
+**Video:** [the 3-minute walkthrough](https://yunabunny.github.io/Al-Dhafra-Beyond/video/beyond-walkthrough.mp4) shows every flow end to end.
 
 **Reproduce it yourself:** follow §1 on two phones, or run the automated checks in §5.
 
