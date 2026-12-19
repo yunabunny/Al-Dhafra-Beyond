@@ -215,9 +215,10 @@ create policy "admin manages experiences" on public.experiences for all using (p
 create policy "stamp templates public read approved" on public.stamp_templates for select using (status='approved' or public.is_admin());
 create policy "admin manages stamp templates" on public.stamp_templates for all using (public.is_admin()) with check (public.is_admin());
 create policy "passport stamps visitor or issuer or admin read" on public.passport_stamps for select using (visitor_id=auth.uid() or issued_by=auth.uid() or public.is_admin());
-create policy "staff issue stamps" on public.passport_stamps for insert with check (issued_by=auth.uid() and public.has_role('staff'));
+-- No direct INSERT policy on passport_stamps: stamps are only created by public.redeem_scan_token() below,
+-- so a staff account cannot stamp a visitor who is not physically presenting a live token.
 create policy "visitor manages own short tokens" on public.scan_tokens for select using (visitor_id=auth.uid());
-create policy "visitor creates own short tokens" on public.scan_tokens for insert with check (visitor_id=auth.uid());
+-- No direct INSERT policy on scan_tokens: tokens are created by public.issue_scan_token(), which sets the expiry server-side.
 create policy "admin can inspect tokens" on public.scan_tokens for select using (public.is_admin());
 create policy "open opportunities public read" on public.opportunities for select using (status='open' or owner_id=auth.uid() or public.is_admin());
 create policy "approved youth or business owners create opportunities" on public.opportunities for insert with check (owner_id=auth.uid() and (public.has_role('youth') or public.has_role('business')));
@@ -273,3 +274,56 @@ as $$
 $$;
 revoke all on function public.get_my_business_feedback_summary() from public;
 grant execute on function public.get_my_business_feedback_summary() to authenticated;
+
+
+-- ---------------------------------------------------------------------------
+-- Encounter verification (production design for the prototype's on-device handshake).
+-- Visitor phone: issue_scan_token() -> shows QR (token) + 6-digit code, valid 2 minutes.
+-- Ambassador phone: redeem_scan_token(token, code, template) -> one atomic, single-use redemption.
+-- ---------------------------------------------------------------------------
+alter table public.scan_tokens add column if not exists code_hash text;
+
+create or replace function public.issue_scan_token()
+returns table(token text, code text, expires_at timestamptz)
+language plpgsql security definer set search_path=public, extensions
+as $$
+declare _token text := encode(gen_random_bytes(24),'hex');
+        _code text := lpad((floor(random()*1000000))::int::text,6,'0');
+        _exp timestamptz := now() + interval '2 minutes';
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  insert into public.scan_tokens(visitor_id, token_hash, code_hash, expires_at)
+  values (auth.uid(), encode(digest(_token,'sha256'),'hex'), encode(digest(_code,'sha256'),'hex'), _exp);
+  return query select _token, _code, _exp;
+end $$;
+
+create or replace function public.redeem_scan_token(_token text, _code text, _template uuid)
+returns uuid
+language plpgsql security definer set search_path=public, extensions
+as $$
+declare _row public.scan_tokens%rowtype; _stamp uuid;
+begin
+  if not public.has_role('staff') then raise exception 'approved staff role required'; end if;
+  update public.scan_tokens
+     set redeemed_at = now()
+   where token_hash = encode(digest(_token,'sha256'),'hex')
+     and code_hash = encode(digest(_code,'sha256'),'hex')
+     and redeemed_at is null
+     and expires_at > now()
+  returning * into _row;                     -- row lock makes redemption single-use under concurrency
+  if _row.id is null then raise exception 'invalid, expired or already used code'; end if;
+  if not exists (select 1 from public.stamp_templates where id=_template and status='approved') then
+    raise exception 'unknown stamp';
+  end if;
+  insert into public.passport_stamps(visitor_id, template_id, issued_by)
+  values (_row.visitor_id, _template, auth.uid())
+  on conflict (visitor_id, template_id) do nothing
+  returning id into _stamp;
+  insert into public.admin_audit(actor_id, action, entity_type, entity_id, details)
+  values (auth.uid(), 'stamp.redeem', 'passport_stamps', _stamp, jsonb_build_object('template', _template));
+  return _stamp;
+end $$;
+revoke all on function public.issue_scan_token() from public;
+revoke all on function public.redeem_scan_token(text,text,uuid) from public;
+grant execute on function public.issue_scan_token() to authenticated;
+grant execute on function public.redeem_scan_token(text,text,uuid) to authenticated;
