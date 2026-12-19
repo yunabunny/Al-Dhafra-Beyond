@@ -26,18 +26,22 @@ export async function makePostcard({ locale, encounters, trailsDone, photo }: Po
   canvas.height = H;
   const ctx = canvas.getContext("2d")!;
   try {
+    await Promise.all([
+      document.fonts?.load("600 76px Fraunces"),
+      document.fonts?.load("700 60px 'Noto Kufi Arabic'"),
+    ]);
     await document.fonts?.ready;
   } catch {
     /* fonts optional */
   }
   const font = (weight: number, size: number) =>
     `${weight} ${size}px ${isAr ? "'Noto Sans Arabic', 'DM Sans'" : "'DM Sans', 'Noto Sans Arabic'"}, sans-serif`;
-  const burgundy = "#713c45",
-    green = "#29463e",
-    gold = "#b58a50",
+  const burgundy = "#273260",
+    green = "#7F3E28",
+    gold = "#D78E29",
     ink = "#292824";
 
-  ctx.fillStyle = "#f4ebdd";
+  ctx.fillStyle = "#F4EBDD";
   ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = gold;
   ctx.lineWidth = 3;
@@ -77,7 +81,7 @@ export async function makePostcard({ locale, encounters, trailsDone, photo }: Po
     ctx.beginPath();
     ctx.arc(W / 2, py + ph / 2, 150, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.fillStyle = "#f4e4c4";
+    ctx.fillStyle = "#F4E4C4";
     ctx.textAlign = "center";
     ctx.font = `700 150px 'DM Sans', sans-serif`;
     ctx.fillText("B", W / 2, py + ph / 2 + 52);
@@ -90,9 +94,9 @@ export async function makePostcard({ locale, encounters, trailsDone, photo }: Po
   const x0 = isAr ? W - 90 : 90;
   ctx.textAlign = isAr ? "right" : "left";
   ctx.fillStyle = ink;
-  ctx.font = font(800, 64);
+  ctx.font = isAr ? `700 60px 'Noto Kufi Arabic', 'Noto Sans Arabic', sans-serif` : `600 76px 'Fraunces', Georgia, serif`;
   ctx.fillText(isAr ? "الأماكن تُظهر." : "Places show.", x0, 800);
-  ctx.fillStyle = burgundy;
+  ctx.fillStyle = "#A9512F";
   ctx.fillText(isAr ? "والناس يروون." : "People tell.", x0, 875);
 
   ctx.fillStyle = green;
@@ -111,7 +115,7 @@ export async function makePostcard({ locale, encounters, trailsDone, photo }: Po
     ctx.fillText(`•  ${line}`, x0, 995 + i * 44);
   });
   if (n > 5) {
-    ctx.fillStyle = "#77746c";
+    ctx.fillStyle = "#77746C";
     ctx.fillText(isAr ? `و${n - 5} أخرى` : `and ${n - 5} more`, x0, 995 + 5 * 44);
   }
 
@@ -120,6 +124,30 @@ export async function makePostcard({ locale, encounters, trailsDone, photo }: Po
     ctx.font = font(700, 26);
     ctx.fillText((isAr ? "مسارات مكتملة: " : "Trails completed: ") + trailsDone.join(isAr ? "، " : ", "), x0, 1240);
   }
+
+  // Dune horizon along the bottom edge
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(49, 49, W - 98, H - 98);
+  ctx.clip();
+  ctx.globalAlpha = 0.22;
+  ctx.fillStyle = "#E9A54A";
+  ctx.beginPath();
+  ctx.moveTo(0, H - 150);
+  ctx.bezierCurveTo(260, H - 230, 520, H - 120, 760, H - 175);
+  ctx.bezierCurveTo(900, H - 205, 1000, H - 170, W, H - 190);
+  ctx.lineTo(W, H);
+  ctx.lineTo(0, H);
+  ctx.fill();
+  ctx.globalAlpha = 0.28;
+  ctx.fillStyle = "#A9512F";
+  ctx.beginPath();
+  ctx.moveTo(0, H - 105);
+  ctx.bezierCurveTo(300, H - 160, 600, H - 80, W, H - 130);
+  ctx.lineTo(W, H);
+  ctx.lineTo(0, H);
+  ctx.fill();
+  ctx.restore();
 
   ctx.direction = "ltr";
   ctx.textAlign = "center";

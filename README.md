@@ -94,6 +94,6 @@ Business listing creation now requires the business name, Arabic name, category,
 
 The passport is a five-page booklet for the seeded catalogue: a cover, two destination-stamp pages and two local-business-stamp pages. Previous/next controls and page dots navigate the pages; each stamp remains selectable for its story and claim instructions. The page count expands automatically when additional business listings are created.
 
-The visual system now uses warm cream, heritage burgundy, a deeper palm green, muted gold, sand, charcoal and restrained terracotta. Typography uses DM Sans with Noto Sans Arabic.
+Visual direction ("Liwa at dusk"): Liwa Night indigo (#273260) for primary actions and the passport, dune clay (#A9512F) as the secondary accent, saffron (#D78E29) for highlights and celebrations, on warm sand paper (#F5EFE6). Headings use Fraunces (English) and Noto Kufi Arabic (Arabic); body text uses DM Sans and Noto Sans Arabic. Success and error states use green and red, outside the brand palette.
 
 **Prototype limitation:** galleries and stamp designs are local demo content persisted in the browser. The project still does not have production authentication, database-backed multi-user ownership, or server-secured QR redemption.

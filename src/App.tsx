@@ -179,31 +179,31 @@ const businessCategories = [
 const destinationStampPresets: StampDesign[] = [
   {
     ...defaultStampDesign,
-    ink: "#713F43",
-    accent: "#C39A5C",
+    ink: "#293460",
+    accent: "#DF9A3A",
     template: "heritage",
     ringText: "LIWA OASIS · AL DHAFRA",
     centerText: "L",
   },
   {
     ...defaultStampDesign,
-    ink: "#536B55",
-    accent: "#D0AE70",
+    ink: "#B25738",
+    accent: "#E4A956",
     template: "botanical",
     ringText: "TAL MOREEB · LIWA",
     centerText: "M",
   },
   {
     ...defaultStampDesign,
-    ink: "#344A5E",
-    accent: "#C5A66B",
+    ink: "#2C3458",
+    accent: "#E1A249",
     template: "geometric",
     ringText: "SIR BANI YAS · UAE",
     centerText: "S",
   },
   {
     ...defaultStampDesign,
-    ink: "#A85F4D",
+    ink: "#BA5B3B",
     accent: "#E0C69F",
     template: "classic",
     ringText: "DELMA ISLAND · UAE",
@@ -211,8 +211,8 @@ const destinationStampPresets: StampDesign[] = [
   },
   {
     ...defaultStampDesign,
-    ink: "#66724F",
-    accent: "#D1B16C",
+    ink: "#B25738",
+    accent: "#E3A754",
     template: "botanical",
     ringText: "AL MIRFA · COAST",
     centerText: "A",
@@ -220,19 +220,19 @@ const destinationStampPresets: StampDesign[] = [
   {
     ...defaultStampDesign,
     ink: "#302C29",
-    accent: "#B9A06B",
+    accent: "#D69B48",
     template: "geometric",
     ringText: "MADINAT ZAYED · UAE",
     centerText: "Z",
   },
 ];
 const businessStampPalettes = [
-  { ink: "#536B55", accent: "#D0AE70", template: "botanical" as const },
-  { ink: "#713F43", accent: "#C39A5C", template: "heritage" as const },
-  { ink: "#344A5E", accent: "#C5A66B", template: "geometric" as const },
-  { ink: "#A85F4D", accent: "#E0C69F", template: "classic" as const },
-  { ink: "#66724F", accent: "#D1B16C", template: "botanical" as const },
-  { ink: "#302C29", accent: "#B9A06B", template: "geometric" as const },
+  { ink: "#B25738", accent: "#E4A956", template: "botanical" as const },
+  { ink: "#293460", accent: "#DF9A3A", template: "heritage" as const },
+  { ink: "#2C3458", accent: "#E1A249", template: "geometric" as const },
+  { ink: "#BA5B3B", accent: "#E0C69F", template: "classic" as const },
+  { ink: "#B25738", accent: "#E3A754", template: "botanical" as const },
+  { ink: "#302C29", accent: "#D69B48", template: "geometric" as const },
 ];
 function readState() {
   try {
@@ -310,8 +310,8 @@ function StampArt({ stamp, small = false }: { stamp: Stamp; small?: boolean }) {
       className={`stamp-art ${shape} ${small ? "small" : ""} stamp-template-${stamp.template || "heritage"} stamp-border-${stamp.border || "single"}`}
       style={
         {
-          "--ink": stamp.ink || "#713F43",
-          "--accent": stamp.accent || "#C09A5C",
+          "--ink": stamp.ink || "#293460",
+          "--accent": stamp.accent || "#DF9938",
           "--tilt": `${stamp.rotation || 0}deg`,
         } as CSSProperties
       }
@@ -408,6 +408,7 @@ function App() {
   const [receiveCode, setReceiveCode] = useState("");
   const [receiveError, setReceiveError] = useState("");
   const [revealId, setRevealId] = useState<string | null>(null);
+  const [revealBefore, setRevealBefore] = useState<string[]>([]);
   const [memoryDraft, setMemoryDraft] = useState<{ rating: number; note: string; photo?: string }>({
     rating: 0,
     note: "",
@@ -772,11 +773,16 @@ function App() {
       ),
     );
     setRevealId(stampId);
+    setRevealBefore(unlockedAchievementIds);
     setMemoryDraft({ rating: 0, note: "" });
     setModal("reveal");
   };
+  // Businesses approved after launch have no assigned ambassador yet; any ambassador may host them.
+  const unassignedStampIds = stamps.filter((s) => s.businessId && !ambassadorFor(s.id)).map((s) => s.id);
   const redeem = (raw: string) => {
-    const candidates = ambassadors.flatMap((a) => a.stampIds.map((stampId) => ({ stampId, ambassadorId: a.id })));
+    const candidates = ambassadors.flatMap((a) =>
+      [...a.stampIds, ...unassignedStampIds].map((stampId) => ({ stampId, ambassadorId: a.id })),
+    );
     const match = redeemStampCode(beyondId, raw, candidates);
     if (!match) {
       setReceiveError(
@@ -2291,8 +2297,8 @@ function App() {
                 />
                 <Metric
                   icon={<Ticket />}
-                  number={earned.length.toString()}
-                  label={t("Demo stamps issued", "أختام تجريبية")}
+                  number={earned.filter((s) => s.businessId).length.toString()}
+                  label={t("Verified encounters (this device)", "لقاءات موثّقة (هذا الجهاز)")}
                 />
                 <Metric
                   icon={<MessageCircle />}
@@ -2597,7 +2603,7 @@ function App() {
                     </div>
                   </div>
                   <div className="desk-encounters">
-                    {deskAmbassador.stampIds.map((id) => {
+                    {[...deskAmbassador.stampIds, ...unassignedStampIds].map((id) => {
                       const st = styledStamp(id);
                       const story = encounterStories[id];
                       return (
@@ -2683,6 +2689,35 @@ function App() {
               </div>
               <div className="section-head compact">
                 <div>
+                  <div className="eyebrow">{t("AMBASSADORS", "السفراء")}</div>
+                  <h2>{t("Who can issue stamps", "من يمكنه إصدار الأختام")}</h2>
+                </div>
+              </div>
+              <div className="admin-ambassadors">
+                {ambassadors.map((a) => (
+                  <div key={a.id} className="admin-ambassador">
+                    <span className="desk-avatar">{a.initial}</span>
+                    <div>
+                      <b>
+                        {isAr ? a.ar : a.name} · <small>{isAr ? a.arRole : a.role}</small>
+                      </b>
+                      <p>{a.stampIds.map((id) => stampName(id)).join(" · ")}</p>
+                    </div>
+                    <span className="status-chip approved">
+                      <BadgeCheck size={13} />
+                      {t("Approved · sample", "معتمد · نموذج")}
+                    </span>
+                  </div>
+                ))}
+                <p className="fine-print">
+                  {t(
+                    "Each ambassador can only issue the encounters assigned to them. In production, ambassador accounts need administrator approval, supervision and guardian consent where required.",
+                    "يمكن لكل سفير إصدار اللقاءات المخصصة له فقط. في الإنتاج تتطلب حسابات السفراء موافقة المسؤول والإشراف وموافقة ولي الأمر عند الحاجة.",
+                  )}
+                </p>
+              </div>
+              <div className="section-head compact">
+                <div>
                   <div className="eyebrow">{t("BUSINESS SUBMISSIONS", "طلبات الأعمال")}</div>
                   <h2>{t("Needs review", "تحتاج إلى مراجعة")}</h2>
                 </div>
@@ -2749,7 +2784,10 @@ function App() {
               ) : (
                 <Empty
                   title={t("Nothing waiting for review", "لا توجد طلبات للمراجعة")}
-                  body={t("New business submissions will appear here.", "ستظهر طلبات الأعمال الجديدة هنا.")}
+                  body={t(
+                    "Try it: switch to Business, choose “Add another listing”, then come back here to approve it.",
+                    "جرّب: انتقل إلى النشاط، واختر \"أضف قائمة أخرى\"، ثم عد إلى هنا لاعتمادها.",
+                  )}
                 />
               )}
               <div className="section-head compact">
@@ -3384,8 +3422,16 @@ function App() {
               const amb = ambassadorById(st?.ambassadorId) || ambassadorFor(revealId);
               const story = encounterStories[revealId];
               const onTrails = trailProgress.filter((tr) => tr.stampIds.includes(revealId));
+              const newMilestones = achievements.filter(
+                (a) => unlockedAchievementIds.includes(a.id) && !revealBefore.includes(a.id),
+              );
               return (
                 <div className="reveal">
+                  <div className="reveal-burst" aria-hidden="true">
+                    {Array.from({ length: 12 }, (_, i) => (
+                      <i key={i} style={{ "--a": `${i * 30}deg` } as CSSProperties} />
+                    ))}
+                  </div>
                   <div className="reveal-art">
                     {st && <StampArt stamp={{ ...st, earned: true }} />}
                   </div>
@@ -3400,13 +3446,24 @@ function App() {
                       </span>
                     </div>
                   )}
-                  {story && <p className="encounter-story">{isAr ? story.arStory : story.story}</p>}
+                  <p className="encounter-story">
+                    {story ? (isAr ? story.arStory : story.story) : isAr ? st?.arStory : st?.story}
+                  </p>
                   {onTrails.map((tr) => (
                     <div key={tr.id} className={`reveal-trail ${tr.done === tr.stampIds.length ? "complete" : ""}`}>
                       <Route size={15} />
                       <span>
                         {isAr ? tr.ar : tr.title}: {tr.done}/{tr.stampIds.length}
                         {tr.done === tr.stampIds.length && <b> · {t("Trail complete! Keepsake page unlocked.", "اكتمل المسار! تم فتح الصفحة التذكارية.")}</b>}
+                      </span>
+                    </div>
+                  ))}
+                  {newMilestones.map((a) => (
+                    <div key={a.id} className="milestone-unlocked">
+                      <Award size={16} />
+                      <span>
+                        <small>{t("MILESTONE UNLOCKED", "محطة جديدة")}</small>
+                        <b>{isAr ? a.ar : a.title}</b>
                       </span>
                     </div>
                   ))}
@@ -3795,12 +3852,12 @@ type StampDesignerProps = {
 function StampDesigner({ value, onChange, title, locale }: StampDesignerProps) {
   const ar = locale === "ar";
   const palettes = [
-    { name: "Heritage burgundy", ink: "#713F43", accent: "#C39A5C" },
-    { name: "Palm grove", ink: "#536B55", accent: "#D0AE70" },
-    { name: "Terracotta", ink: "#A85F4D", accent: "#E0C69F" },
-    { name: "Desert night", ink: "#344A5E", accent: "#C5A66B" },
-    { name: "Charcoal", ink: "#302C29", accent: "#B9A06B" },
-    { name: "Olive", ink: "#66724F", accent: "#D1B16C" },
+    { name: "Heritage burgundy", ink: "#293460", accent: "#DF9A3A" },
+    { name: "Palm grove", ink: "#B25738", accent: "#E4A956" },
+    { name: "Terracotta", ink: "#BA5B3B", accent: "#E0C69F" },
+    { name: "Desert night", ink: "#2C3458", accent: "#E1A249" },
+    { name: "Charcoal", ink: "#302C29", accent: "#D69B48" },
+    { name: "Olive", ink: "#B25738", accent: "#E3A754" },
   ];
   const preview: Stamp = {
     id: "stamp-preview",
