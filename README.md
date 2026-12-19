@@ -2,7 +2,9 @@
 
 **Places show. People tell.** A bilingual, mobile-first prototype that sends Liwa Festival visitors beyond the festival gate to meet the people behind Al Dhafra's places. Every passport stamp is an encounter with a local ambassador, signed by them, and unlocks the story they told.
 
-**▶ Try it live: [https://yunabunny.github.io/Al-Dhafra-Beyond/](https://yunabunny.github.io/Al-Dhafra-Beyond/)** — works on any phone or laptop; open it on two phones to try the ambassador handshake.
+**▶ Presentation demo (pre-filled sample data): [https://yunabunny.github.io/Al-Dhafra-Beyond/demo/](https://yunabunny.github.io/Al-Dhafra-Beyond/demo/)**
+
+**▶ Fresh app (start from an empty passport): [https://yunabunny.github.io/Al-Dhafra-Beyond/](https://yunabunny.github.io/Al-Dhafra-Beyond/)** Both work on any phone or laptop; open either on two phones to try the ambassador handshake.
 
 **Judges: start with [JUDGES.md](JUDGES.md)** for the two-minute demo, the implemented / simulated / planned table, the architecture and code pointers.
 

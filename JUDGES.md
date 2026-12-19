@@ -26,7 +26,13 @@ This page explains what we built, how to try it in two minutes, and what is real
 
 ## 3. Try it in two minutes
 
-**Live app:** [https://yunabunny.github.io/Al-Dhafra-Beyond/](https://yunabunny.github.io/Al-Dhafra-Beyond/) (no installation needed). To run it locally instead:
+**Two live links:**
+- **Presentation demo:** [https://yunabunny.github.io/Al-Dhafra-Beyond/demo/](https://yunabunny.github.io/Al-Dhafra-Beyond/demo/). Opens with a lived-in account: "Sara" (a sample visitor) has 9 of 12 encounters, two completed trails and 9 photo memories with ratings from 2 to 5. The business view shows *Dune Brew* with 12 verified responses, including complaints about queues and signage, plus a keyword summary of what to keep and what to fix. Profile → *Restore the presentation data* resets it. Everything in it is sample data.
+- **Fresh app:** [https://yunabunny.github.io/Al-Dhafra-Beyond/](https://yunabunny.github.io/Al-Dhafra-Beyond/). Starts from an empty passport. Use it to try the journey from the beginning.
+
+The two links keep separate data, even in the same browser.
+
+To run it locally instead (`npm run build:demo` builds the presentation version):
 
 ```bash
 npm install
@@ -75,6 +81,8 @@ No server or internet connection is needed for the handshake. The codes are chec
 | Installable app with offline reload | ✅ Implemented | Manifest and service worker; tested reloading with the network off. |
 | Business submission → admin approval → issuable encounter | ✅ Implemented on one device | Unapproved listings stay hidden from visitors; once approved, any ambassador can host them. |
 | Milestone celebration on the stamp reveal | ✅ Implemented | Newly reached milestones appear in the reveal; respects reduced-motion settings. |
+| Presentation demo build (`/demo/`) | ✅ Implemented | Same code with `VITE_DEMO_MODE=1`: pre-filled **sample** visitor, memories and business feedback (`src/demoMode.ts`), separate storage keys, its own install name and cache. |
+| Feedback theme summary | ✅ Implemented | Groups comments into strengths and issues using transparent keyword rules (`feedbackThemes` in `src/demoMode.ts`). **Not AI.** Works in both builds once a listing has 3 or more responses. |
 | Branded image fallback | ✅ Implemented | Any photo that fails to load is replaced with a dune illustration instead of a broken image. |
 | Role switching (Visitor / Ambassador / Business / Admin) | 🟡 Simulated | The DEMO VIEW bar is intentional for demonstration. It grants no real permissions. |
 | Businesses, products, youth roles | 🟡 Demo content | Six fictional businesses, all labelled "Demo". No real partners are claimed. |

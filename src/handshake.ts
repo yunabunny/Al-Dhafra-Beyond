@@ -18,6 +18,8 @@
  * works when the demo is opened over plain http on a local network.
  */
 
+import { storageKey } from "./demoMode";
+
 const DEMO_KEY = "beyond-prototype-key-not-secret";
 export const VISITOR_CODE_WINDOW_MS = 2 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -102,7 +104,7 @@ export const sha256Hex = (s: string) =>
 
 // ---------- Identity ----------
 const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"; // no 0/O/1/I/L to avoid misreading
-const ID_KEY = "beyond-id";
+const ID_KEY = storageKey("beyond-id");
 
 export function normaliseId(raw: string) {
   const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^BYD/, "");

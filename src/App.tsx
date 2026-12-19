@@ -84,6 +84,7 @@ import {
   type PresenceResult,
 } from "./handshake";
 import { makePostcard } from "./postcard";
+import { DEMO, storageKey, demoInitialState, demoMemories, feedbackThemes } from "./demoMode";
 import {
   places,
   businesses as seedBusinesses,
@@ -115,7 +116,7 @@ type Page =
   | "staff"
   | "admin";
 type Notice = { id: number; message: string; kind?: "success" | "error" };
-const STORAGE = "beyond-demo-v3";
+const STORAGE = storageKey("beyond-demo-v3");
 const txt = (en: string, ar: string, l: Locale) => (l === "ar" ? ar : en);
 const money = "AED";
 type PrivateFeedback = {
@@ -236,8 +237,8 @@ const businessStampPalettes = [
 ];
 function readState() {
   try {
-    const raw = localStorage.getItem(STORAGE) || localStorage.getItem("beyond-demo-v2");
-    return raw ? JSON.parse(raw) : {};
+    const raw = localStorage.getItem(STORAGE) || (DEMO ? null : localStorage.getItem("beyond-demo-v2"));
+    return raw ? JSON.parse(raw) : DEMO ? demoInitialState() : {};
   } catch {
     return {};
   }
@@ -391,7 +392,8 @@ function App() {
   const [beyondId] = useState(() => getOrCreateBeyondId());
   const [memories, setMemories] = useState<Memory[]>(() => {
     try {
-      return JSON.parse(localStorage.getItem("beyond-memories") || "[]");
+      const raw = localStorage.getItem(storageKey("beyond-memories"));
+      return raw ? JSON.parse(raw) : DEMO ? demoMemories() : [];
     } catch {
       return [];
     }
@@ -457,6 +459,9 @@ function App() {
   const isAr = locale === "ar";
   const dir = isAr ? "rtl" : "ltr";
   useEffect(() => {
+    if (DEMO) document.title = "BEYOND · Presentation demo";
+  }, []);
+  useEffect(() => {
     document.documentElement.lang = locale === "ar" ? "ar" : "en";
     document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
   }, [locale]);
@@ -483,7 +488,7 @@ function App() {
   }, [locale, role, stamps, biz, ops, applied, feedback, feedbackBusinessId, savedPlaces, showcase, deskAmbassadorId]);
   useEffect(() => {
     try {
-      localStorage.setItem("beyond-memories", JSON.stringify(memories));
+      localStorage.setItem(storageKey("beyond-memories"), JSON.stringify(memories));
     } catch {
       /* quota handled when saving */
     }
@@ -871,7 +876,7 @@ function App() {
     };
     const next = [entry, ...memories.filter((m) => m.stampId !== stampId)];
     try {
-      localStorage.setItem("beyond-memories", JSON.stringify(next));
+      localStorage.setItem(storageKey("beyond-memories"), JSON.stringify(next));
     } catch {
       notify(
         t(
@@ -898,7 +903,7 @@ function App() {
         return { title: isAr ? s.arTitle : s.title, with: amb ? (isAr ? amb.ar : amb.name) : "" };
       }),
       trailsDone: trailProgress.filter((tr) => tr.done === tr.stampIds.length).map((tr) => (isAr ? tr.ar : tr.title)),
-      photo: memories.find((m) => m.photo?.startsWith("data:"))?.photo,
+      photo: memories.find((m) => m.photo)?.photo,
     });
     setPostcardUrl(url);
     setModal("postcard");
@@ -1281,7 +1286,9 @@ function App() {
         </div>
       </header>
       <div className="demo-bar" role="group" aria-label={t("Demo views", "عروض تجريبية")}>
-        <span className="demo-bar-label">{t("DEMO VIEW", "عرض تجريبي")}</span>
+        <span className="demo-bar-label">
+          {DEMO ? t("PRESENTATION DEMO · SAMPLE DATA", "عرض تقديمي · بيانات نموذجية") : t("DEMO VIEW", "عرض تجريبي")}
+        </span>
         {(
           [
             ["visitor", "Visitor", "الزائر"],
@@ -2132,7 +2139,7 @@ function App() {
                 <div className="profile-avatar">B</div>
                 <div>
                   <div className="eyebrow">{t("YOUR BEYOND ID", "معرّف بيوند")}</div>
-                  <h2>BEYOND Explorer</h2>
+                  <h2>{DEMO ? t("Sara · demo visitor", "سارة · زائرة تجريبية") : "BEYOND Explorer"}</h2>
                   <p>
                     {showcase
                       ? t("Showcase account · fictional visit history", "حساب عرض · سجل زيارات خيالي")
@@ -2209,6 +2216,7 @@ function App() {
               </div>
               <div className="profile-demo-actions">
                 <button
+                  hidden={DEMO}
                   className="outline-btn"
                   onClick={() => {
                     const next = !showcase;
@@ -2259,12 +2267,14 @@ function App() {
                   onClick={() => {
                     localStorage.removeItem(STORAGE);
                     localStorage.removeItem("beyond-demo-v2");
-                    localStorage.removeItem("beyond-memories");
+                    localStorage.removeItem(storageKey("beyond-memories"));
                     location.reload();
                   }}
                 >
                   <Trash2 size={16} />
-                  {t("Reset demo data on this device", "إعادة ضبط بيانات العرض على هذا الجهاز")}
+                  {DEMO
+                    ? t("Restore the presentation data", "استعادة بيانات العرض التقديمي")
+                    : t("Reset demo data on this device", "إعادة ضبط بيانات العرض على هذا الجهاز")}
                 </button>
               </div>
             </section>
@@ -2439,6 +2449,69 @@ function App() {
                   </small>
                 </div>
               )}
+              {selectedBusinessFeedback.length >= 3 &&
+                (() => {
+                  const themes = feedbackThemes(selectedBusinessFeedback.map((f) => f.message || ""));
+                  const all = selectedBusinessFeedback.map(
+                    (f) => (f.serviceRating + f.qualityRating + f.experienceRating) / 3,
+                  );
+                  const overall = all.reduce((a, b) => a + b, 0) / all.length;
+                  const low = all.filter((v) => v < 3).length;
+                  const label = (th: { en: string; ar: string }) => (isAr ? th.ar : th.en);
+                  return (
+                    <div className="theme-panel">
+                      <div className="feedback-insight-heading">
+                        <div>
+                          <span className="eyebrow">{t("WHAT VISITORS ARE SAYING", "ماذا يقول الزوار")}</span>
+                          <b>
+                            {overall.toFixed(1)} / 5 {t("overall", "إجمالاً")} ·{" "}
+                            {t(
+                              `${selectedBusinessFeedback.length} verified responses, ${low} below 3`,
+                              `${selectedBusinessFeedback.length} ردود موثّقة، ${low} أقل من 3`,
+                            )}
+                          </b>
+                        </div>
+                        <span className="demo-chip">{t("KEYWORD SUMMARY", "ملخص بالكلمات المفتاحية")}</span>
+                      </div>
+                      <div className="theme-columns">
+                        <div>
+                          <h4>{t("Keep doing", "حافظ على")}</h4>
+                          {themes.strengths.map((th) => (
+                            <div key={th.id} className="theme-row strength">
+                              <span>
+                                <b>{label(th)}</b>
+                                <small>“{th.example}”</small>
+                              </span>
+                              <i>{th.count}</i>
+                            </div>
+                          ))}
+                        </div>
+                        <div>
+                          <h4>{t("Worth fixing", "يستحق التحسين")}</h4>
+                          {themes.improve.length ? (
+                            themes.improve.map((th) => (
+                              <div key={th.id} className="theme-row improve">
+                                <span>
+                                  <b>{label(th)}</b>
+                                  <small>“{th.example}”</small>
+                                </span>
+                                <i>{th.count}</i>
+                              </div>
+                            ))
+                          ) : (
+                            <p className="fine-print">{t("No recurring complaints yet.", "لا توجد شكاوى متكررة بعد.")}</p>
+                          )}
+                        </div>
+                      </div>
+                      <small>
+                        {t(
+                          "Themes are counted with transparent keyword rules, not AI. Comments are anonymous and only visible to this business.",
+                          "تُحسب المواضيع بقواعد كلمات مفتاحية واضحة، وليس بالذكاء الاصطناعي. التعليقات مجهولة ومرئية لهذا النشاط فقط.",
+                        )}
+                      </small>
+                    </div>
+                  );
+                })()}
               {selectedBusinessFeedback.length ? (
                 selectedBusinessFeedback.map((f, i) => (
                   <div className="feedback-row" key={`${f.businessId}-${i}`}>

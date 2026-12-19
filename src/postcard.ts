@@ -6,12 +6,14 @@ type PostcardInput = {
   locale: "en" | "ar";
   encounters: { title: string; with: string }[];
   trailsDone: string[];
-  photo?: string; // data: URL only, so the canvas is never tainted by cross-origin images
+  photo?: string; // data: URL, or a CORS-enabled remote image
 };
 
 const loadImage = (src: string) =>
   new Promise<HTMLImageElement | null>((resolve) => {
     const img = new Image();
+    // Remote photos must allow CORS, or the canvas could not be exported; if not, the emblem is used.
+    if (!src.startsWith("data:")) img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
     img.src = src;
