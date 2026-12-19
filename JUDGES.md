@@ -26,6 +26,8 @@ This page explains what we built, how to try it in two minutes, and what is real
 
 ## 3. Try it in two minutes
 
+**Live app:** [https://yunabunny.github.io/Al-Dhafra-Beyond/](https://yunabunny.github.io/Al-Dhafra-Beyond/) (no installation needed). To run it locally instead:
+
 ```bash
 npm install
 npm run dev        # open the printed URL; on a phone use the Network URL
