@@ -56,7 +56,34 @@ import {
   EyeOff,
   Palette,
   ShoppingBag,
+  Star,
+  Award,
+  Download,
+  Share2,
+  ImagePlus,
+  KeyRound,
+  Route,
 } from "lucide-react";
+import {
+  ambassadors,
+  ambassadorFor,
+  ambassadorById,
+  encounterStories,
+  trails,
+  achievements,
+  type Memory,
+} from "./encounters";
+import {
+  getOrCreateBeyondId,
+  currentVisitorCode,
+  checkVisitorCode,
+  issueStampCode,
+  redeemStampCode,
+  normaliseId,
+  VISITOR_CODE_WINDOW_MS,
+  type PresenceResult,
+} from "./handshake";
+import { makePostcard } from "./postcard";
 import {
   places,
   businesses as seedBusinesses,
@@ -255,11 +282,13 @@ function restoreStampInventory(stored: Stamp[] | undefined, showcase: boolean): 
         ...template,
         earned: Boolean(match.earned),
         date: match.earned ? match.date || "VISIT RECORDED" : "—",
+        ambassadorId: match.earned ? match.ambassadorId || ambassadorFor(template.id)?.id : undefined,
       };
     return {
       ...template,
       earned: showcase ? template.earned : false,
       date: showcase && template.earned ? template.date || "SAMPLE VISIT" : "—",
+      ambassadorId: showcase && template.earned ? ambassadorFor(template.id)?.id : undefined,
     };
   });
   const isKnown = (item: Stamp) =>
@@ -343,6 +372,9 @@ function App() {
     | "stamp"
     | "application"
     | "stamp-designer"
+    | "pass"
+    | "reveal"
+    | "postcard"
     | null
   >(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -356,6 +388,31 @@ function App() {
   ]);
   const [visitorCode, setVisitorCode] = useState("7264 1802");
   const [scanCode, setScanCode] = useState("");
+  const [beyondId] = useState(() => getOrCreateBeyondId());
+  const [memories, setMemories] = useState<Memory[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("beyond-memories") || "[]");
+    } catch {
+      return [];
+    }
+  });
+  const [now, setNow] = useState(() => Date.now());
+  const [deskAmbassadorId, setDeskAmbassadorId] = useState<string>(
+    saved.deskAmbassadorId || ambassadors[0].id,
+  );
+  const [deskVisitorId, setDeskVisitorId] = useState("");
+  const [deskCode, setDeskCode] = useState("");
+  const [deskResult, setDeskResult] = useState<PresenceResult | null>(null);
+  const [deskVerifiedId, setDeskVerifiedId] = useState<string | null>(null);
+  const [deskIssued, setDeskIssued] = useState<{ stampId: string; code: string } | null>(null);
+  const [receiveCode, setReceiveCode] = useState("");
+  const [receiveError, setReceiveError] = useState("");
+  const [revealId, setRevealId] = useState<string | null>(null);
+  const [memoryDraft, setMemoryDraft] = useState<{ rating: number; note: string; photo?: string }>({
+    rating: 0,
+    note: "",
+  });
+  const [postcardUrl, setPostcardUrl] = useState<string | null>(null);
   const [newItem, setNewItem] = useState<{
     name: string;
     ar: string;
@@ -419,9 +476,21 @@ function App() {
         feedbackBusinessId,
         savedPlaces,
         showcase,
+        deskAmbassadorId,
       }),
     );
-  }, [locale, role, stamps, biz, ops, applied, feedback, feedbackBusinessId, savedPlaces, showcase]);
+  }, [locale, role, stamps, biz, ops, applied, feedback, feedbackBusinessId, savedPlaces, showcase, deskAmbassadorId]);
+  useEffect(() => {
+    try {
+      localStorage.setItem("beyond-memories", JSON.stringify(memories));
+    } catch {
+      /* quota handled when saving */
+    }
+  }, [memories]);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
   useEffect(() => {
     const panel = document.querySelector<HTMLElement>(".chat-messages");
     if (panel) panel.scrollTop = panel.scrollHeight;
@@ -627,7 +696,7 @@ function App() {
       icon: MessageCircle,
       roles: ["business"],
     },
-    { id: "staff", label: "Stamp desk", ar: "مكتب الأختام", icon: QrCode, roles: ["staff"] },
+    { id: "staff", label: "Ambassador desk", ar: "مكتب السفير", icon: QrCode, roles: ["staff"] },
     { id: "admin", label: "Admin review", ar: "مراجعة الإدارة", icon: ShieldCheck, roles: ["admin"] },
     {
       id: "profile",
@@ -651,86 +720,182 @@ function App() {
               ? "admin"
               : "community",
     );
-    notify(t(`Switched to ${r} demo view`, `تم التبديل إلى عرض ${r} التجريبي`));
+    
   };
   const stampDate = () =>
     new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase();
-  const awardStamp = (placeId: string) => {
-    const place = places.find((item) => item.id === placeId);
-    if (!place) return;
-    if (stamps.some((item) => !item.businessId && item.placeId === placeId && item.earned)) {
-      notify(t("This visitor already has this stamp.", "يحمل هذا الزائر هذا الختم بالفعل."), "error");
+  // ---------- Encounters: "Places show. People tell." ----------
+  const styledStamps = [...destinationStamps, ...businessStamps];
+  const styledStamp = (id: string) => styledStamps.find((s) => s.id === id);
+  const stampName = (id: string) => {
+    const st = styledStamp(id);
+    return st ? (isAr ? st.arTitle : st.title) : id;
+  };
+  const visitorCodeNow = currentVisitorCode(beyondId, now);
+  const secondsLeft = Math.max(0, Math.ceil((visitorCodeNow.expiresAt - now) / 1000));
+  const earnedIds = earned.map((s) => s.id);
+  const metAmbassadorIds = earned
+    .map((s) => s.ambassadorId || ambassadorFor(s.id)?.id || "")
+    .filter(Boolean);
+  const unlockedAchievementIds = achievements
+    .filter((a) => a.test({ earnedIds, ambassadorIds: metAmbassadorIds, memories }))
+    .map((a) => a.id);
+  const trailProgress = trails.map((tr) => ({
+    ...tr,
+    done: tr.stampIds.filter((id) => earnedIds.includes(id)).length,
+  }));
+  const nextEncounterId = (() => {
+    const open = trailProgress
+      .filter((tr) => tr.done < tr.stampIds.length)
+      .sort((a, b) => b.done / b.stampIds.length - a.done / a.stampIds.length);
+    for (const tr of open) {
+      const id = tr.stampIds.find((x) => !earnedIds.includes(x));
+      if (id) return id;
+    }
+    return null;
+  })();
+  const memoryFor = (id: string) => memories.find((m) => m.stampId === id);
+  const openStampDetails = (id: string) => {
+    const st = styledStamp(id);
+    if (!st) return;
+    setSelectedStamp(st);
+    const existing = memoryFor(id);
+    setMemoryDraft(existing ? { rating: existing.rating, note: existing.note, photo: existing.photo } : { rating: 0, note: "" });
+    setModal("stamp");
+  };
+  const collectStamp = (stampId: string, ambassadorId: string) => {
+    setStamps((prev) =>
+      prev.map((s) =>
+        s.id === stampId
+          ? { ...s, earned: true, date: s.earned ? s.date : stampDate(), ambassadorId: s.ambassadorId || ambassadorId }
+          : s,
+      ),
+    );
+    setRevealId(stampId);
+    setMemoryDraft({ rating: 0, note: "" });
+    setModal("reveal");
+  };
+  const redeem = (raw: string) => {
+    const candidates = ambassadors.flatMap((a) => a.stampIds.map((stampId) => ({ stampId, ambassadorId: a.id })));
+    const match = redeemStampCode(beyondId, raw, candidates);
+    if (!match) {
+      setReceiveError(
+        t(
+          "That code doesn't match this passport. Check the characters, or ask the ambassador to issue it again for your BEYOND ID.",
+          "هذا الرمز لا يطابق هذا الجواز. تحقق من الأحرف، أو اطلب من السفير إصداره مجدداً لمعرّف بيوند الخاص بك.",
+        ),
+      );
       return;
     }
-    const date = stampDate();
-    setStamps((previous) => {
-      const index = previous.findIndex((item) => !item.businessId && item.placeId === placeId);
-      if (index < 0)
-        return [
-          ...previous,
-          {
-            id: `s-${placeId}`,
-            placeId,
-            title: place.name,
-            arTitle: place.ar,
-            date,
-            shape: "circle",
-            ink: "#70434a",
-            rotation: 0,
-            story: place.description,
-            arStory: place.arDescription,
-            earned: true,
-          },
-        ];
-      return previous.map((item, i) =>
-        i === index
-          ? { ...item, earned: true, date, story: place.description, arStory: place.arDescription }
-          : item,
-      );
-    });
-    setScanCode("");
-    notify(t(`Stamp added to ${visitorCode}'s passport.`, `تمت إضافة الختم إلى جواز الزائر ${visitorCode}.`));
+    setReceiveError("");
+    setReceiveCode("");
+    if (stamps.find((s) => s.id === match.stampId)?.earned) {
+      notify(t("This encounter is already in your passport.", "هذا اللقاء موجود بالفعل في جوازك."));
+      openStampDetails(match.stampId);
+      return;
+    }
+    collectStamp(match.stampId, match.ambassadorId);
   };
-  const awardBusinessStamp = (businessId: string) => {
-    const business = biz.find((item) => item.id === businessId);
-    if (!business) return;
-    if (stamps.some((item) => item.businessId === businessId && item.earned)) {
+  // Ambassador desk
+  const deskAmbassador = ambassadorById(deskAmbassadorId) || ambassadors[0];
+  const resetDesk = () => {
+    setDeskVisitorId("");
+    setDeskCode("");
+    setDeskResult(null);
+    setDeskVerifiedId(null);
+    setDeskIssued(null);
+  };
+  const verifyVisitor = () => {
+    const result = checkVisitorCode(deskVisitorId, deskCode, Date.now());
+    setDeskResult(result);
+    setDeskIssued(null);
+    setDeskVerifiedId(result === "valid" ? normaliseId(deskVisitorId) : null);
+  };
+  const fillThisDeviceVisitor = () => {
+    setDeskVisitorId(beyondId);
+    setDeskCode(currentVisitorCode(beyondId).code);
+    setDeskResult(null);
+    setDeskVerifiedId(null);
+    setDeskIssued(null);
+  };
+  const issueForVisitor = (stampId: string) => {
+    if (!deskVerifiedId) return;
+    setDeskIssued({ stampId, code: issueStampCode(deskVerifiedId, stampId, deskAmbassador.id) });
+  };
+  const deliverOnThisDevice = () => {
+    if (!deskIssued) return;
+    const code = deskIssued.code;
+    resetDesk();
+    setRole("visitor");
+    setPage("passport");
+    window.scrollTo({ top: 0 });
+    redeem(code);
+  };
+  // Memories (stored only on this device)
+  const pickPhoto = (file?: File) => {
+    if (!file) return;
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const scale = Math.min(1, 900 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      setMemoryDraft((d) => ({ ...d, photo: canvas.toDataURL("image/jpeg", 0.72) }));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      notify(t("That photo couldn't be read. Try a JPEG or PNG.", "تعذرت قراءة الصورة. جرّب صيغة JPEG أو PNG."), "error");
+    };
+    img.src = url;
+  };
+  const saveMemory = (stampId: string) => {
+    if (!memoryDraft.rating && !memoryDraft.note.trim() && !memoryDraft.photo) {
+      notify(t("Add a rating, a few words or a photo first.", "أضف تقييماً أو بضع كلمات أو صورة أولاً."), "error");
+      return;
+    }
+    const entry: Memory = {
+      stampId,
+      rating: memoryDraft.rating,
+      note: memoryDraft.note.trim(),
+      photo: memoryDraft.photo,
+      date: stampDate(),
+    };
+    const next = [entry, ...memories.filter((m) => m.stampId !== stampId)];
+    try {
+      localStorage.setItem("beyond-memories", JSON.stringify(next));
+    } catch {
       notify(
-        t("This business stamp is already in the passport.", "ختم هذا النشاط موجود بالفعل في الجواز."),
+        t(
+          "This device's storage is full, so the memory was not saved. Try again without a photo.",
+          "مساحة التخزين على هذا الجهاز ممتلئة، لذا لم تُحفظ الذكرى. حاول مجدداً دون صورة.",
+        ),
         "error",
       );
       return;
     }
-    const date = stampDate();
-    const design = { ...defaultStampDesign, ...business.stampDesign };
-    setStamps((previous) => {
-      const index = previous.findIndex((item) => item.businessId === businessId);
-      const stamp = {
-        id: `sb-${businessId}`,
-        placeId: `business-${businessId}`,
-        businessId,
-        title: business.name,
-        arTitle: business.ar,
-        date,
-        shape: design.shape,
-        ink: design.ink,
-        accent: design.accent,
-        template: design.template,
-        ringText: design.ringText,
-        centerText: design.centerText,
-        border: design.border,
-        rotation: 0,
-        story: business.description,
-        arStory: business.arDescription,
-        earned: true,
-      };
-      if (index < 0) return [...previous, stamp];
-      return previous.map((item, i) => (i === index ? { ...item, ...stamp } : item));
+    setMemories(next);
+    setModal(null);
+    notify(t("Memory saved on this device.", "تم حفظ الذكرى على هذا الجهاز."));
+  };
+  const openPostcard = async () => {
+    if (!earned.length) {
+      notify(t("Collect your first encounter to create a postcard.", "اجمع أول لقاء لتصنع بطاقتك."), "error");
+      return;
+    }
+    const url = await makePostcard({
+      locale,
+      encounters: earned.map((s) => {
+        const amb = ambassadorById(s.ambassadorId) || ambassadorFor(s.id);
+        return { title: isAr ? s.arTitle : s.title, with: amb ? (isAr ? amb.ar : amb.name) : "" };
+      }),
+      trailsDone: trailProgress.filter((tr) => tr.done === tr.stampIds.length).map((tr) => (isAr ? tr.ar : tr.title)),
+      photo: memories.find((m) => m.photo?.startsWith("data:"))?.photo,
     });
-    setScanCode("");
-    notify(
-      t(`Business stamp added for ${visitorCode}.`, `تمت إضافة ختم النشاط إلى جواز الزائر ${visitorCode}.`),
-    );
+    setPostcardUrl(url);
+    setModal("postcard");
   };
   const answerGuide = (raw: string) => {
     const q = raw.toLowerCase().trim();
@@ -797,8 +962,8 @@ function App() {
       )
     )
       return t(
-        "To collect a BEYOND stamp, visit a participating place or business in person. In the live product, an approved staff member verifies the visit before issuing the stamp. This prototype simulates that staff step; it does not perform secure QR verification.",
-        "لجمع ختم بيوند، زُر مكاناً أو نشاطاً مشاركاً حضورياً. في المنتج الفعلي يتحقق موظف معتمد من الزيارة قبل إصدار الختم. يحاكي هذا النموذج خطوة الموظف فقط، ولا ينفذ تحققاً آمناً عبر رمز QR.",
+        "Every BEYOND stamp is an encounter. Visit a place or local maker, meet the ambassador there, and show them your BEYOND ID and 6-digit code from the Passport. They give you a stamp code; enter it and the stamp unlocks their story. In this prototype the codes are verified on the devices, without a server.",
+        "كل ختم في بيوند هو لقاء. زُر مكاناً أو صانعاً محلياً، وقابل السفير هناك، وأظهر له معرّف بيوند والرمز المكوّن من 6 أرقام من صفحة الجواز. سيعطيك رمز ختم؛ أدخله ليُفتح الختم وحكاية السفير. في هذا النموذج يتم التحقق من الرموز على الأجهزة دون خادم.",
       );
     if (/business|shop|store|maker|craft|coffee|food|restaurant|قهوة|مطعم|متجر|أعمال|حرف|أين.*أشتري/.test(q))
       return t(
@@ -1109,6 +1274,21 @@ function App() {
           </button>
         </div>
       </header>
+      <div className="demo-bar" role="group" aria-label={t("Demo views", "عروض تجريبية")}>
+        <span className="demo-bar-label">{t("DEMO VIEW", "عرض تجريبي")}</span>
+        {(
+          [
+            ["visitor", "Visitor", "الزائر"],
+            ["staff", "Ambassador", "السفير"],
+            ["business", "Business", "النشاط"],
+            ["admin", "Admin", "الإدارة"],
+          ] as [Role, string, string][]
+        ).map(([r, en, ar]) => (
+          <button key={r} className={role === r ? "active" : ""} onClick={() => switchRole(r)}>
+            {t(en, ar)}
+          </button>
+        ))}
+      </div>
       <div className="app-layout">
         <aside className={`sidebar ${menuOpen ? "open" : ""}`}>
           <div className="side-label">{t("YOUR SPACE", "مساحتك")}</div>
@@ -1176,27 +1356,52 @@ function App() {
           </div>
           {page === "home" && (
             <>
-              <section className="passport-peek">
+              <section className="passport-peek encounter-peek">
                 <div className="passport-peek-copy">
-                  <div className="eyebrow">{t("YOUR AL DHAFRA JOURNEY", "رحلتك في الظفرة")}</div>
-                  <h2>{t("Every visit becomes part of your story.", "كل زيارة تصبح جزءاً من حكايتك.")}</h2>
-                  <p>
-                    {t(
-                      "Collect real-world moments in one living passport.",
-                      "اجمع لحظاتك الواقعية في جواز واحد.",
-                    )}
-                  </p>
-                  <button className="text-btn" onClick={() => go("passport")}>
-                    {t("Open my passport", "افتح جوازي")} <ArrowUpRight size={16} />
-                  </button>
+                  <div className="eyebrow">{t("YOUR NEXT ENCOUNTER", "لقاؤك التالي")}</div>
+                  {nextEncounterId ? (
+                    (() => {
+                      const amb = ambassadorFor(nextEncounterId);
+                      const story = encounterStories[nextEncounterId];
+                      return (
+                        <>
+                          <h2>
+                            {amb ? t(`Meet ${amb.name}`, `قابل ${amb.ar}`) : ""} ·{" "}
+                            {stampName(nextEncounterId)}
+                          </h2>
+                          <p>“{isAr ? story?.arTeaser : story?.teaser}”</p>
+                          <div className="peek-actions">
+                            <button className="primary-btn" onClick={() => setModal("pass")}>
+                              <KeyRound size={16} />
+                              {t("Show my BEYOND pass", "أظهر بطاقة بيوند")}
+                            </button>
+                            <button className="text-btn" onClick={() => openStampDetails(nextEncounterId)}>
+                              {t("About this encounter", "عن هذا اللقاء")} <ArrowUpRight size={16} />
+                            </button>
+                          </div>
+                        </>
+                      );
+                    })()
+                  ) : (
+                    <>
+                      <h2>{t("Every trail is complete.", "اكتملت كل المسارات.")}</h2>
+                      <p>{t("Your passport is full of voices. Make your journey postcard.", "جوازك مليء بالأصوات. اصنع بطاقة رحلتك.")}</p>
+                      <button className="primary-btn" onClick={openPostcard}>
+                        <Share2 size={16} />
+                        {t("Make my postcard", "اصنع بطاقتي")}
+                      </button>
+                    </>
+                  )}
                 </div>
                 <button className="passport-peek-count" onClick={() => go("passport")}>
-                  <span>{t("COLLECTED", "تم جمعه")}</span>
+                  <span>{t("ENCOUNTERS", "اللقاءات")}</span>
                   <b>
                     {earned.length.toString().padStart(2, "0")}
                     <small> / {stamps.length.toString().padStart(2, "0")}</small>
                   </b>
-                  <span>{t("passport stamps", "أختام الجواز")}</span>
+                  <span>
+                    {new Set(metAmbassadorIds).size} / {ambassadors.length} {t("voices met", "أصوات التقيتها")}
+                  </span>
                   <div
                     className="passport-progress-track"
                     aria-label={`${earned.length} of ${stamps.length} stamps collected`}
@@ -1214,27 +1419,38 @@ function App() {
                     {t("LIWA FESTIVAL · AL DHAFRA", "مهرجان ليوا · الظفرة")}
                   </div>
                   <h2>
-                    {t("Why stop?", "لماذا نتوقف؟")}
+                    {t("Places show.", "الأماكن تُظهر.")}
                     <br />
-                    <em>{t("Go beyond.", "لنذهب إلى أبعد.")}</em>
+                    <em>{t("People tell.", "والناس يروون.")}</em>
                   </h2>
                   <p>
                     {t(
-                      "Places are words that show, but don’t tell. Meet the people, makers and stories that give Al Dhafra its meaning.",
-                      "الأماكن كلمات تُظهر ولا تروي. تعرّف إلى الأشخاص والحرفيين والحكايات التي تمنح الظفرة معناها.",
+                      "Go beyond the festival gate. Every BEYOND stamp is an encounter with a local ambassador who shares a story you won't find on a sign.",
+                      "اذهب إلى ما وراء بوابة المهرجان. كل ختم في بيوند هو لقاء مع سفير محلي يروي لك حكاية لن تجدها على لافتة.",
                     )}
                   </p>
+                  <div className="trail-chips">
+                    {trailProgress.map((tr) => (
+                      <button key={tr.id} className="trail-chip" onClick={() => go("passport")}>
+                        <Route size={14} />
+                        {isAr ? tr.ar : tr.title}
+                        <b>
+                          {tr.done}/{tr.stampIds.length}
+                        </b>
+                      </button>
+                    ))}
+                  </div>
                   <div className="hero-cta">
                     <button className="primary-btn" onClick={() => go("businesses")}>
-                      {t("Discover local businesses", "اكتشف الأعمال المحلية")} <ArrowUpRight size={17} />
-                    </button>
-                    <button className="text-btn" onClick={() => go("community")}>
-                      <Users size={17} />
-                      {t("Youth opportunities", "فرص الشباب")}
+                      {t("Meet local makers", "تعرّف إلى الصنّاع المحليين")} <ArrowUpRight size={17} />
                     </button>
                     <button className="text-btn home-discovery-link" onClick={() => go("discover")}>
                       <MapPinned size={17} />
                       {t("Explore destinations", "استكشف الوجهات")}
+                    </button>
+                    <button className="text-btn" onClick={() => go("community")}>
+                      <Users size={17} />
+                      {t("Become an ambassador", "كن سفيراً")}
                     </button>
                   </div>
                 </div>
@@ -1252,10 +1468,10 @@ function App() {
                   <div className="hero-brand-arch">
                     <span>BEYOND</span>
                     <b>بيوند</b>
-                    <small>PLACES · PEOPLE · STORIES</small>
+                    <small>PLACES SHOW · PEOPLE TELL</small>
                   </div>
                   <div className="hero-brand-panel-bottom">
-                    <span>{t("A journey made of local connections", "رحلة من الروابط المحلية")}</span>
+                    <span>{t("A journey made of local encounters", "رحلة من اللقاءات المحلية")}</span>
                     <span>WHY STOP? GO BEYOND.</span>
                   </div>
                 </div>
@@ -1538,13 +1754,19 @@ function App() {
               <div className="passport-header">
                 <div>
                   <div className="eyebrow">{t("YOUR JOURNEY, IN INK", "رحلتك، بالحبر")}</div>
-                  <h2>{t("A passport made of places.", "جواز تصنعه الأماكن.")}</h2>
+                  <h2>{t("A passport made of people.", "جواز يصنعه الناس.")}</h2>
                   <p>
                     {t(
-                      "Turn the pages to see the places and local businesses waiting to become part of your story.",
-                      "قلّب الصفحات لترى الأماكن والأعمال المحلية التي تنتظر أن تصبح جزءاً من حكايتك.",
+                      "Each stamp is signed by the ambassador you met and unlocks the story they told you.",
+                      "كل ختم يوقّعه السفير الذي قابلته ويفتح الحكاية التي رواها لك.",
                     )}
                   </p>
+                  <div className="peek-actions">
+                    <button className="primary-btn" onClick={() => setModal("pass")}>
+                      <KeyRound size={16} />
+                      {t("Show pass / enter stamp code", "أظهر البطاقة / أدخل رمز الختم")}
+                    </button>
+                  </div>
                 </div>
                 <div className="passport-count">
                   <b>
@@ -1615,10 +1837,7 @@ function App() {
                           <button
                             className={`passport-entry ${stamp.earned ? "is-earned" : "is-locked"}`}
                             key={stamp.id}
-                            onClick={() => {
-                              setSelectedStamp(stamp);
-                              setModal("stamp");
-                            }}
+                            onClick={() => openStampDetails(stamp.id)}
                             aria-label={`${stamp.title} ${stamp.earned ? "collected" : "locked"}`}
                           >
                             <div className="passport-entry-art">
@@ -1627,7 +1846,10 @@ function App() {
                             <b>{isAr ? stamp.arTitle : stamp.title}</b>
                             <small>
                               {stamp.earned
-                                ? stamp.date || t("VISIT RECORDED", "تم تسجيل الزيارة")
+                                ? (() => {
+                                    const amb = ambassadorById(stamp.ambassadorId) || ambassadorFor(stamp.id);
+                                    return amb ? t(`with ${amb.name}`, `مع ${amb.ar}`) : stamp.date;
+                                  })()
                                 : t("TO DISCOVER", "للاكتشاف")}
                             </small>
                           </button>
@@ -1679,34 +1901,134 @@ function App() {
                   <ChevronRight size={16} />
                 </button>
               </div>
-              <div className="passport-actions">
-                <button className="outline-btn" onClick={() => go("discover")}>
-                  <Compass size={16} />
-                  {t("Explore destinations", "استكشف الوجهات")}
-                </button>
-                <button className="outline-btn" onClick={() => go("businesses")}>
-                  <Store size={16} />
-                  {t("Explore local businesses", "استكشف الأعمال المحلية")}
-                </button>
-                <div className="visitor-code-card">
-                  <span>{t("DEMO VISITOR CODE", "رمز الزائر التجريبي")}</span>
-                  <b>{visitorCode}</b>
-                  <button
-                    className="outline-btn"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(visitorCode);
-                      notify(t("Visitor code copied.", "تم نسخ رمز الزائر."));
-                    }}
-                  >
-                    <Copy size={15} />
-                    {t("Copy code", "انسخ الرمز")}
+              <section className="journey-section">
+                <div className="journey-heading">
+                  <div>
+                    <div className="eyebrow">{t("THEMED TRAILS", "المسارات")}</div>
+                    <h3>{t("Each trail ends with a keepsake page.", "كل مسار ينتهي بصفحة تذكارية.")}</h3>
+                  </div>
+                </div>
+                <div className="trail-grid">
+                  {trailProgress.map((tr) => {
+                    const complete = tr.done === tr.stampIds.length;
+                    return (
+                      <article key={tr.id} className={`trail-card ${complete ? "complete" : ""}`}>
+                        <div className="trail-card-top">
+                          <Route size={18} />
+                          <b>{isAr ? tr.ar : tr.title}</b>
+                          <span>
+                            {tr.done}/{tr.stampIds.length}
+                          </span>
+                        </div>
+                        <p>{isAr ? tr.arDescription : tr.description}</p>
+                        <div className="trail-dots">
+                          {tr.stampIds.map((id) => (
+                            <button
+                              key={id}
+                              className={earnedIds.includes(id) ? "on" : ""}
+                              onClick={() => openStampDetails(id)}
+                              title={stampName(id)}
+                            >
+                              <span>{stampName(id)}</span>
+                            </button>
+                          ))}
+                        </div>
+                        {complete ? (
+                          <div className="keepsake">
+                            <Award size={16} />
+                            <div>
+                              <b>{t(`Unlocked: ${tr.keepsake}`, `تم فتح: ${tr.arKeepsake}`)}</b>
+                              <p>{isAr ? tr.arBonus : tr.bonus}</p>
+                            </div>
+                          </div>
+                        ) : (
+                          <small className="trail-locked">
+                            <LockKeyhole size={13} />
+                            {t(
+                              `Complete the trail to unlock the ${tr.keepsake.toLowerCase()} and a bonus story.`,
+                              `أكمل المسار لفتح ${tr.arKeepsake} وحكاية إضافية.`,
+                            )}
+                          </small>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+              <section className="journey-section">
+                <div className="journey-heading">
+                  <div>
+                    <div className="eyebrow">{t("MILESTONES", "المحطات")}</div>
+                    <h3>
+                      {unlockedAchievementIds.length} / {achievements.length}{" "}
+                      {t("milestones reached", "محطات مكتملة")}
+                    </h3>
+                  </div>
+                </div>
+                <div className="achievement-grid">
+                  {achievements.map((a) => {
+                    const on = unlockedAchievementIds.includes(a.id);
+                    return (
+                      <div key={a.id} className={`achievement ${on ? "on" : ""}`}>
+                        <div className="achievement-badge">{on ? <Award size={20} /> : <LockKeyhole size={16} />}</div>
+                        <b>{isAr ? a.ar : a.title}</b>
+                        <small>{isAr ? a.arDescription : a.description}</small>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+              <section className="journey-section">
+                <div className="journey-heading">
+                  <div>
+                    <div className="eyebrow">{t("MEMORY LIBRARY", "مكتبة الذكريات")}</div>
+                    <h3>{t("Your photos and words, kept on this device.", "صورك وكلماتك، محفوظة على هذا الجهاز.")}</h3>
+                  </div>
+                  <button className="primary-btn" onClick={openPostcard}>
+                    <Share2 size={16} />
+                    {t("Make my journey postcard", "اصنع بطاقة رحلتي")}
                   </button>
                 </div>
-              </div>
+                {memories.length ? (
+                  <div className="memory-grid">
+                    {memories.map((m) => (
+                      <button key={m.stampId} className="memory-card" onClick={() => openStampDetails(m.stampId)}>
+                        {m.photo ? (
+                          <img src={m.photo} alt={t(`Memory from ${stampName(m.stampId)}`, `ذكرى من ${stampName(m.stampId)}`)} />
+                        ) : (
+                          <div className="memory-placeholder">
+                            <BookOpen size={22} />
+                          </div>
+                        )}
+                        <div>
+                          <b>{stampName(m.stampId)}</b>
+                          {m.rating > 0 && (
+                            <span className="memory-stars" aria-label={`${m.rating}/5`}>
+                              {"★".repeat(m.rating)}
+                              <i>{"★".repeat(5 - m.rating)}</i>
+                            </span>
+                          )}
+                          {m.note && <p>“{m.note}”</p>}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="memory-empty">
+                    <ImagePlus size={22} />
+                    <p>
+                      {t(
+                        "No memories yet. After an encounter, open its stamp to add a photo, a rating and a few words.",
+                        "لا توجد ذكريات بعد. بعد أي لقاء، افتح ختمه لإضافة صورة وتقييم وبضع كلمات.",
+                      )}
+                    </p>
+                  </div>
+                )}
+              </section>
               <p className="fine-print">
                 {t(
-                  "Demo passport: stamps are stored in this browser. In-person verification is simulated here and is not a production QR verification system.",
-                  "جواز تجريبي: تُحفظ الأختام في هذا المتصفح. يتم تمثيل التحقق الحضوري في هذا العرض، وليس نظام تحقق فعلياً عبر رمز QR.",
+                  "Prototype: your passport and memories are stored only in this browser. Stamp codes are checked on the devices themselves without a server; sample ambassadors and businesses are fictional.",
+                  "نموذج أولي: يُحفظ جوازك وذكرياتك في هذا المتصفح فقط. يتم التحقق من رموز الأختام على الأجهزة نفسها دون خادم؛ والسفراء والأعمال نماذج خيالية.",
                 )}
               </p>
             </section>
@@ -1885,6 +2207,24 @@ function App() {
                   onClick={() => {
                     const next = !showcase;
                     setShowcase(next);
+                    setMemories(
+                      next
+                        ? [
+                            {
+                              stampId: "s-liwa",
+                              rating: 5,
+                              note: "Mariam showed us how to tell a ripe date by its colour. Sample memory.",
+                              date: "18 DEC 2026",
+                            },
+                            {
+                              stampId: "sb-dune-brew",
+                              rating: 4,
+                              note: "Learned to shake the cup when I'd had enough coffee! Sample memory.",
+                              date: "18 DEC 2026",
+                            },
+                          ]
+                        : [],
+                    );
                     setStamps(
                       next
                         ? initialStamps.map((s) => ({ ...s }))
@@ -1913,6 +2253,7 @@ function App() {
                   onClick={() => {
                     localStorage.removeItem(STORAGE);
                     localStorage.removeItem("beyond-demo-v2");
+                    localStorage.removeItem("beyond-memories");
                     location.reload();
                   }}
                 >
@@ -2128,135 +2469,199 @@ function App() {
             </section>
           )}
           {page === "staff" && (
-            <section className="content-section">
+            <section className="content-section desk">
               <div className="staff-header">
                 <div>
-                  <div className="eyebrow">{t("AMBASSADOR WORKSPACE", "مساحة عمل السفير")}</div>
-                  <h2>{t("A visit becomes a memory.", "الزيارة تصبح ذكرى.")}</h2>
+                  <div className="eyebrow">{t("AMBASSADOR DESK", "مكتب السفير")}</div>
+                  <h2>{t("A visit becomes an encounter.", "الزيارة تصبح لقاءً.")}</h2>
                   <p>
                     {t(
-                      "Verify the visitor in person, confirm the place, then issue one stamp. This demo does not contact a live database.",
-                      "تحقق من الزائر حضورياً، وأكد المكان، ثم أصدر ختماً واحداً. هذا العرض لا يتصل بقاعدة بيانات فعلية.",
+                      "Check the visitor's live code, share your story, then give them a stamp code. Works on a separate phone, even offline.",
+                      "تحقق من رمز الزائر المباشر، وشارك حكايتك، ثم أعطه رمز الختم. يعمل على هاتف منفصل حتى دون اتصال.",
                     )}
                   </p>
                 </div>
-                <div className="staff-icon">
-                  <QrCode size={36} />
-                </div>
-              </div>
-              <div className="stamp-desk">
-                <div className="desk-step">
-                  <span>01</span>
-                  <div>
-                    <b>{t("Find the visitor", "ابحث عن الزائر")}</b>
-                    <p>
-                      {t(
-                        "This local demo can only update the passport in this browser. Use the demo visitor code shown on the Passport page.",
-                        "يمكن لهذا العرض المحلي تحديث الجواز الموجود في هذا المتصفح فقط. استخدم رمز الزائر التجريبي الظاهر في صفحة الجواز.",
-                      )}
-                    </p>
-                  </div>
-                </div>
-                <label>
-                  {t("Visitor code", "رمز الزائر")}
-                  <input
-                    value={scanCode}
-                    onChange={(e) => setScanCode(e.target.value)}
-                    placeholder="e.g. 7264 1802"
-                  />
+                <label className="desk-ambassador">
+                  <span className="desk-avatar">{deskAmbassador.initial}</span>
+                  <span>
+                    <small>{t("Signed in as (sample)", "مسجل باسم (نموذج)")}</small>
+                    <select
+                      value={deskAmbassadorId}
+                      onChange={(e) => {
+                        setDeskAmbassadorId(e.target.value);
+                        setDeskIssued(null);
+                      }}
+                    >
+                      {ambassadors.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {isAr ? `${a.ar} · ${a.arRole}` : `${a.name} · ${a.role}`}
+                        </option>
+                      ))}
+                    </select>
+                  </span>
                 </label>
-                <div className="desk-step">
-                  <span>02</span>
-                  <div>
-                    <b>{t("Choose the verified location", "اختر الموقع الذي تم التحقق منه")}</b>
-                    <p>
-                      {t(
-                        "Only issue a stamp for a real visit at a participating location.",
-                        "لا تصدر ختماً إلا لزيارة فعلية في موقع مشارك.",
-                      )}
-                    </p>
-                  </div>
-                </div>
-                <div className="stamp-location-grid">
-                  {places.map((p) => (
-                    <button
-                      key={p.id}
-                      onClick={() => {
-                        if (!scanCode.trim()) {
-                          notify(t("Enter a visitor code first.", "أدخل رمز الزائر أولاً."), "error");
-                          return;
-                        }
-                        if (scanCode.trim() !== visitorCode) {
-                          notify(
-                            t(
-                              `Use this demo visitor code: ${visitorCode}`,
-                              `استخدم رمز الزائر التجريبي هذا: ${visitorCode}`,
-                            ),
-                            "error",
-                          );
-                          return;
-                        }
-                        awardStamp(p.id);
-                      }}
-                    >
-                      <MapPin size={16} />
-                      <span>{locale === "ar" ? p.ar : p.name}</span>
-                      <ChevronRight size={15} />
-                    </button>
-                  ))}
-                </div>
-                <div className="desk-step">
-                  <span>03</span>
-                  <div>
-                    <b>{t("Or verify a participating business", "أو تحقق من زيارة نشاط مشارك")}</b>
-                    <p>
-                      {t(
-                        "Issue a business stamp only after an in-person visit has been confirmed. Demo businesses are fictional examples.",
-                        "لا تصدر ختم النشاط إلا بعد التحقق من الزيارة حضورياً. الأعمال التجريبية أمثلة خيالية.",
-                      )}
-                    </p>
-                  </div>
-                </div>
-                <div className="stamp-location-grid">
-                  {publicBusinesses.map((b) => (
-                    <button
-                      key={b.id}
-                      onClick={() => {
-                        if (!scanCode.trim()) {
-                          notify(t("Enter a visitor code first.", "أدخل رمز الزائر أولاً."), "error");
-                          return;
-                        }
-                        if (scanCode.trim() !== visitorCode) {
-                          notify(
-                            t(
-                              `Use this demo visitor code: ${visitorCode}`,
-                              `استخدم رمز الزائر التجريبي هذا: ${visitorCode}`,
-                            ),
-                            "error",
-                          );
-                          return;
-                        }
-                        awardBusinessStamp(b.id);
-                      }}
-                    >
-                      <Store size={16} />
-                      <span>
-                        {locale === "ar" ? b.ar : b.name} · {t("Demo", "تجريبي")}
-                      </span>
-                      <ChevronRight size={15} />
-                    </button>
-                  ))}
-                </div>
-                <div className="notice-box">
-                  <ShieldCheck size={17} />
-                  <p>
-                    {t(
-                      "Staff access must be approved by an administrator. Never photograph or retain visitor IDs. Do not issue stamps remotely.",
-                      "يجب اعتماد صلاحية الموظف من الإدارة. لا تصوّر هويات الزوار ولا تحتفظ بها. لا تصدر الأختام عن بُعد.",
-                    )}
-                  </p>
-                </div>
               </div>
+              <div className="desk-steps">
+                <div className={`desk-card ${deskVerifiedId ? "done" : ""}`}>
+                  <div className="desk-step">
+                    <span>01</span>
+                    <div>
+                      <b>{t("Check the visitor", "تحقق من الزائر")}</b>
+                      <p>
+                        {t(
+                          "Ask the visitor to open their BEYOND pass. Type their ID and the 6-digit code on their screen.",
+                          "اطلب من الزائر فتح بطاقة بيوند. اكتب معرّفه والرمز المكوّن من 6 أرقام الظاهر على شاشته.",
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <form
+                    className="desk-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      verifyVisitor();
+                    }}
+                  >
+                    <label>
+                      {t("BEYOND ID", "معرّف بيوند")}
+                      <input
+                        value={deskVisitorId}
+                        onChange={(e) => {
+                          setDeskVisitorId(e.target.value.toUpperCase());
+                          setDeskResult(null);
+                          setDeskVerifiedId(null);
+                        }}
+                        placeholder="BYD-XXXX-XXXX"
+                        autoCapitalize="characters"
+                        autoComplete="off"
+                        dir="ltr"
+                      />
+                    </label>
+                    <label>
+                      {t("6-digit code", "الرمز (6 أرقام)")}
+                      <input
+                        value={deskCode}
+                        onChange={(e) => {
+                          setDeskCode(e.target.value.replace(/\D/g, "").slice(0, 6));
+                          setDeskResult(null);
+                          setDeskVerifiedId(null);
+                        }}
+                        inputMode="numeric"
+                        placeholder="000000"
+                        autoComplete="off"
+                        dir="ltr"
+                      />
+                    </label>
+                    <button className="primary-btn" type="submit">
+                      <ShieldCheck size={16} />
+                      {t("Verify visitor", "تحقق من الزائر")}
+                    </button>
+                  </form>
+                  {deskResult && (
+                    <div className={`desk-result ${deskResult}`} role="status">
+                      {deskResult === "valid" ? <CircleCheck size={18} /> : <AlertCircle size={18} />}
+                      {deskResult === "valid"
+                        ? t(`Verified: ${deskVerifiedId} is here now.`, `تم التحقق: ${deskVerifiedId} موجود الآن.`)
+                        : deskResult === "expired"
+                          ? t(
+                              "This code has expired. Ask the visitor to refresh their pass and read the new code.",
+                              "انتهت صلاحية الرمز. اطلب من الزائر تحديث بطاقته وقراءة الرمز الجديد.",
+                            )
+                          : deskResult === "bad-id"
+                            ? t(
+                                "That BEYOND ID isn't complete. It looks like BYD-XXXX-XXXX.",
+                                "معرّف بيوند غير مكتمل. شكله BYD-XXXX-XXXX.",
+                              )
+                            : t(
+                                "Code doesn't match this BEYOND ID. Check both and try again.",
+                                "الرمز لا يطابق معرّف بيوند. تحقق من الاثنين وحاول مجدداً.",
+                              )}
+                    </div>
+                  )}
+                  <button className="text-btn demo-shortcut" onClick={fillThisDeviceVisitor}>
+                    <WandSparkles size={14} />
+                    {t("Demo shortcut: use the visitor pass on this device", "اختصار تجريبي: استخدم بطاقة الزائر على هذا الجهاز")}
+                  </button>
+                </div>
+                <div className={`desk-card ${deskVerifiedId ? "" : "is-disabled"}`}>
+                  <div className="desk-step">
+                    <span>02</span>
+                    <div>
+                      <b>{t("Share your story, then choose the encounter", "شارك حكايتك ثم اختر اللقاء")}</b>
+                      <p>
+                        {t(
+                          "You can only issue the encounters you host.",
+                          "يمكنك إصدار اللقاءات التي تستضيفها فقط.",
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="desk-encounters">
+                    {deskAmbassador.stampIds.map((id) => {
+                      const st = styledStamp(id);
+                      const story = encounterStories[id];
+                      return (
+                        <button
+                          key={id}
+                          disabled={!deskVerifiedId}
+                          className={deskIssued?.stampId === id ? "active" : ""}
+                          onClick={() => issueForVisitor(id)}
+                        >
+                          {st && (
+                            <div className="desk-encounter-art">
+                              <StampArt stamp={{ ...st, earned: true }} small />
+                            </div>
+                          )}
+                          <span>
+                            <b>{stampName(id)}</b>
+                            <small>{isAr ? story?.arTeaser : story?.teaser}</small>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                {deskIssued && (
+                  <div className="desk-card desk-issued" role="status">
+                    <div className="desk-step">
+                      <span>03</span>
+                      <div>
+                        <b>{t("Show this stamp code to the visitor", "أظهر رمز الختم للزائر")}</b>
+                        <p>
+                          {t(
+                            `Works only for ${deskVerifiedId}, today. The visitor enters it under “Enter stamp code”.`,
+                            `يعمل فقط لـ ${deskVerifiedId} اليوم. يدخله الزائر في خانة "أدخل رمز الختم".`,
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="issued-code" dir="ltr">
+                      {deskIssued.code}
+                    </div>
+                    <div className="issued-meta">
+                      {stampName(deskIssued.stampId)} · {t("signed by", "بتوقيع")} {isAr ? deskAmbassador.ar : deskAmbassador.name}
+                    </div>
+                    <div className="peek-actions">
+                      {deskVerifiedId === beyondId && (
+                        <button className="primary-btn" onClick={deliverOnThisDevice}>
+                          <ArrowUpRight size={16} />
+                          {t("Demo: hand over to the visitor view", "تجريبي: انتقل إلى عرض الزائر")}
+                        </button>
+                      )}
+                      <button className="outline-btn" onClick={resetDesk}>
+                        <Users size={16} />
+                        {t("Next visitor", "الزائر التالي")}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+              <p className="fine-print">
+                {t(
+                  "Prototype: ambassador sign-in is a sample selector. In production, ambassador accounts are approved by an administrator and stamp codes are redeemed on a server. Never photograph or keep visitor IDs.",
+                  "نموذج أولي: اختيار السفير هنا نموذج. في الإنتاج يعتمد المسؤول حسابات السفراء وتُستبدل رموز الأختام على خادم. لا تصوّر معرفات الزوار ولا تحتفظ بها.",
+                )}
+              </p>
             </section>
           )}
           {page === "admin" && (
@@ -2487,7 +2892,7 @@ function App() {
               <>
                 <button className={page === "staff" ? "active" : ""} onClick={() => go("staff")}>
                   <QrCode size={19} />
-                  <span>{t("Stamp desk", "الأختام")}</span>
+                  <span>{t("Desk", "المكتب")}</span>
                 </button>
                 <button className={page === "profile" ? "active" : ""} onClick={() => go("profile")}>
                   <UserRound size={19} />
@@ -2807,53 +3212,245 @@ function App() {
             >
               <X />
             </button>
-            {modal === "stamp" && selectedStamp && (
-              <>
-                <div className="stamp-modal-art">
-                  <StampArt stamp={selectedStamp} />
-                </div>
-                <div className="eyebrow">
-                  {selectedStamp.earned
-                    ? t("COLLECTED MEMORY", "ذكرى مجموعة")
-                    : t("A PLACE TO DISCOVER", "مكان لاكتشافه")}
-                </div>
-                <h2>{locale === "ar" ? selectedStamp.arTitle : selectedStamp.title}</h2>
-                <p>{locale === "ar" ? selectedStamp.arStory : selectedStamp.story}</p>
-                {!selectedStamp.earned && (
-                  <div className="stamp-claim-instructions">
-                    {t(
-                      "How to collect it: visit this place or business in person and ask an approved ambassador to verify your visit. This demo only simulates that step.",
-                      "كيفية جمع الختم: زُر المكان أو النشاط حضورياً واطلب من سفير معتمد التحقق من زيارتك. يحاكي هذا العرض تلك الخطوة فقط.",
-                    )}
+            {modal === "stamp" && selectedStamp && (() => {
+              const amb = ambassadorById(selectedStamp.ambassadorId) || ambassadorFor(selectedStamp.id);
+              const story = encounterStories[selectedStamp.id];
+              const memory = memoryFor(selectedStamp.id);
+              return (
+                <>
+                  <div className={`stamp-modal-art ${selectedStamp.earned ? "" : "is-locked"}`}>
+                    <StampArt stamp={selectedStamp} />
                   </div>
-                )}
-                <div className="source-note">
-                  <MapPin size={14} />
-                  {selectedStamp.businessId
-                    ? biz.find((b) => b.id === selectedStamp.businessId)?.name || "Local business"
-                    : places.find((p) => p.id === selectedStamp.placeId)?.name || "Al Dhafra"}{" "}
-                  · {selectedStamp.date}
+                  <div className="eyebrow">
+                    {selectedStamp.earned
+                      ? t("COLLECTED ENCOUNTER", "لقاء مجموع")
+                      : t("AN ENCOUNTER AHEAD", "لقاء ينتظرك")}
+                  </div>
+                  <h2>{isAr ? selectedStamp.arTitle : selectedStamp.title}</h2>
+                  {amb && (
+                    <div className="ambassador-line">
+                      <span className="desk-avatar">{amb.initial}</span>
+                      <span>
+                        <b>
+                          {selectedStamp.earned
+                            ? t(`Stamped by ${amb.name}`, `بتوقيع ${amb.ar}`)
+                            : t(`Your host: ${amb.name}`, `مضيفك: ${amb.ar}`)}
+                        </b>
+                        <small>
+                          {isAr ? amb.arRole : amb.role} · {t("sample ambassador", "سفير نموذجي")}
+                        </small>
+                      </span>
+                    </div>
+                  )}
+                  {selectedStamp.earned ? (
+                    <p className="encounter-story">{story ? (isAr ? story.arStory : story.story) : isAr ? selectedStamp.arStory : selectedStamp.story}</p>
+                  ) : (
+                    <>
+                      {story && <p className="encounter-teaser">“{isAr ? story.arTeaser : story.teaser}”</p>}
+                      <div className="stamp-claim-instructions">
+                        {t(
+                          "How to collect it: go there in person, meet the ambassador, and show your BEYOND pass. They'll give you a stamp code that unlocks the full story.",
+                          "كيفية جمعه: اذهب حضورياً، وقابل السفير، وأظهر بطاقة بيوند. سيعطيك رمز ختم يفتح الحكاية كاملة.",
+                        )}
+                      </div>
+                    </>
+                  )}
+                  {selectedStamp.earned && (
+                    <div className="memory-form">
+                      <div className="eyebrow">{memory ? t("YOUR MEMORY", "ذكراك") : t("ADD A MEMORY", "أضف ذكرى")}</div>
+                      <div className="star-row" role="radiogroup" aria-label={t("Rate this encounter", "قيّم هذا اللقاء")}>
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <button
+                            key={n}
+                            role="radio"
+                            aria-checked={memoryDraft.rating === n}
+                            aria-label={`${n}/5`}
+                            className={memoryDraft.rating >= n ? "on" : ""}
+                            onClick={() => setMemoryDraft((d) => ({ ...d, rating: n }))}
+                          >
+                            <Star size={22} />
+                          </button>
+                        ))}
+                        <small>{t("Private to you", "خاص بك")}</small>
+                      </div>
+                      <textarea
+                        value={memoryDraft.note}
+                        maxLength={280}
+                        onChange={(e) => setMemoryDraft((d) => ({ ...d, note: e.target.value }))}
+                        placeholder={t("What will you remember about this encounter?", "ما الذي ستتذكره من هذا اللقاء؟")}
+                      />
+                      <div className="photo-row">
+                        {memoryDraft.photo && <img src={memoryDraft.photo} alt={t("Selected photo", "الصورة المختارة")} />}
+                        <label className="outline-btn photo-pick">
+                          <ImagePlus size={16} />
+                          {memoryDraft.photo ? t("Change photo", "غيّر الصورة") : t("Add a photo", "أضف صورة")}
+                          <input type="file" accept="image/*" onChange={(e) => pickPhoto(e.target.files?.[0])} hidden />
+                        </label>
+                        {memoryDraft.photo && (
+                          <button className="text-btn" onClick={() => setMemoryDraft((d) => ({ ...d, photo: undefined }))}>
+                            <Trash2 size={14} />
+                            {t("Remove", "إزالة")}
+                          </button>
+                        )}
+                      </div>
+                      <button className="primary-btn full-btn" onClick={() => saveMemory(selectedStamp.id)}>
+                        <Heart size={16} />
+                        {t("Save memory on this device", "احفظ الذكرى على هذا الجهاز")}
+                      </button>
+                    </div>
+                  )}
+                  <button
+                    className="outline-btn full-btn"
+                    onClick={() => {
+                      setModal(null);
+                      if (selectedStamp.businessId) {
+                        const b = biz.find((x) => x.id === selectedStamp.businessId);
+                        if (b) setSelectedBiz(b);
+                      } else {
+                        const p = places.find((x) => x.id === selectedStamp.placeId);
+                        if (p) setSelectedPlace(p);
+                      }
+                    }}
+                  >
+                    {t(
+                      selectedStamp.businessId ? "Open business details" : "Open place details",
+                      selectedStamp.businessId ? "افتح تفاصيل النشاط" : "افتح تفاصيل المكان",
+                    )}{" "}
+                    <ArrowUpRight size={15} />
+                  </button>
+                </>
+              );
+            })()}
+            {modal === "pass" && (
+              <div className="pass-modal">
+                <div className="eyebrow">{t("YOUR BEYOND PASS", "بطاقة بيوند")}</div>
+                <h2>{t("Show this to the ambassador.", "أظهر هذه للسفير.")}</h2>
+                <div className="pass-card">
+                  <small>{t("BEYOND ID", "معرّف بيوند")}</small>
+                  <b className="pass-id" dir="ltr">{beyondId}</b>
+                  <small>{t("LIVE CODE", "الرمز المباشر")}</small>
+                  <div className="pass-code" dir="ltr" aria-live="polite">
+                    {visitorCodeNow.code.slice(0, 3)} {visitorCodeNow.code.slice(3)}
+                  </div>
+                  <div className="pass-timer">
+                    <span style={{ width: `${(secondsLeft * 1000 * 100) / VISITOR_CODE_WINDOW_MS}%` }} />
+                  </div>
+                  <small>
+                    {t(`New code in ${secondsLeft}s`, `رمز جديد خلال ${secondsLeft} ث`)}
+                  </small>
                 </div>
-                <button
-                  className="primary-btn full-btn"
-                  onClick={() => {
-                    setModal(null);
-                    if (selectedStamp.businessId) {
-                      const b = biz.find((x) => x.id === selectedStamp.businessId);
-                      if (b) setSelectedBiz(b);
-                    } else {
-                      const p = places.find((x) => x.id === selectedStamp.placeId);
-                      if (p) setSelectedPlace(p);
-                    }
+                <form
+                  className="receive-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    redeem(receiveCode);
                   }}
                 >
+                  <label>
+                    {t("Enter stamp code", "أدخل رمز الختم")}
+                    <input
+                      value={receiveCode}
+                      onChange={(e) => {
+                        setReceiveCode(e.target.value.toUpperCase());
+                        setReceiveError("");
+                      }}
+                      placeholder="XXXX-XXXX"
+                      autoCapitalize="characters"
+                      autoComplete="off"
+                      dir="ltr"
+                    />
+                  </label>
+                  <button className="primary-btn" type="submit" disabled={receiveCode.replace(/[^A-Za-z0-9]/g, "").length !== 8}>
+                    <Check size={16} />
+                    {t("Collect stamp", "اجمع الختم")}
+                  </button>
+                </form>
+                {receiveError && (
+                  <div className="desk-result invalid" role="alert">
+                    <AlertCircle size={18} />
+                    {receiveError}
+                  </div>
+                )}
+                <p className="fine-print">
                   {t(
-                    selectedStamp.businessId ? "Open business details" : "Open place details",
-                    selectedStamp.businessId ? "افتح تفاصيل النشاط" : "افتح تفاصيل المكان",
-                  )}{" "}
-                  <ArrowUpRight size={15} />
-                </button>
-              </>
+                    "Your ID never leaves your phone unless you show it. No location tracking, no account details shared.",
+                    "لا يغادر معرّفك هاتفك إلا عندما تُظهره. لا تتبع للموقع ولا مشاركة لبيانات الحساب.",
+                  )}
+                </p>
+              </div>
+            )}
+            {modal === "reveal" && revealId && (() => {
+              const st = styledStamp(revealId);
+              const amb = ambassadorById(st?.ambassadorId) || ambassadorFor(revealId);
+              const story = encounterStories[revealId];
+              const onTrails = trailProgress.filter((tr) => tr.stampIds.includes(revealId));
+              return (
+                <div className="reveal">
+                  <div className="reveal-art">
+                    {st && <StampArt stamp={{ ...st, earned: true }} />}
+                  </div>
+                  <div className="eyebrow">{t("NEW ENCOUNTER", "لقاء جديد")}</div>
+                  <h2>{stampName(revealId)}</h2>
+                  {amb && (
+                    <div className="ambassador-line">
+                      <span className="desk-avatar">{amb.initial}</span>
+                      <span>
+                        <b>{t(`Stamped by ${amb.name}`, `بتوقيع ${amb.ar}`)}</b>
+                        <small>{isAr ? amb.arRole : amb.role}</small>
+                      </span>
+                    </div>
+                  )}
+                  {story && <p className="encounter-story">{isAr ? story.arStory : story.story}</p>}
+                  {onTrails.map((tr) => (
+                    <div key={tr.id} className={`reveal-trail ${tr.done === tr.stampIds.length ? "complete" : ""}`}>
+                      <Route size={15} />
+                      <span>
+                        {isAr ? tr.ar : tr.title}: {tr.done}/{tr.stampIds.length}
+                        {tr.done === tr.stampIds.length && <b> · {t("Trail complete! Keepsake page unlocked.", "اكتمل المسار! تم فتح الصفحة التذكارية.")}</b>}
+                      </span>
+                    </div>
+                  ))}
+                  <div className="peek-actions">
+                    <button className="primary-btn" onClick={() => openStampDetails(revealId)}>
+                      <ImagePlus size={16} />
+                      {t("Add a memory", "أضف ذكرى")}
+                    </button>
+                    <button className="outline-btn" onClick={() => setModal(null)}>
+                      {t("Done", "تم")}
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+            {modal === "postcard" && postcardUrl && (
+              <div className="postcard-modal">
+                <div className="eyebrow">{t("JOURNEY POSTCARD", "بطاقة الرحلة")}</div>
+                <h2>{t("Your Al Dhafra, in one card.", "ظفرتك في بطاقة واحدة.")}</h2>
+                <img src={postcardUrl} alt={t("Your BEYOND journey postcard", "بطاقة رحلتك في بيوند")} />
+                <div className="peek-actions">
+                  <a className="primary-btn" href={postcardUrl} download="beyond-journey.png">
+                    <Download size={16} />
+                    {t("Save image", "احفظ الصورة")}
+                  </a>
+                  <button
+                    className="outline-btn"
+                    onClick={async () => {
+                      try {
+                        const blob = await (await fetch(postcardUrl)).blob();
+                        const file = new File([blob], "beyond-journey.png", { type: "image/png" });
+                        if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: "BEYOND" });
+                        else notify(t("Sharing isn't available here. Use Save image instead.", "المشاركة غير متاحة هنا. استخدم حفظ الصورة."), "error");
+                      } catch {
+                        /* user cancelled */
+                      }
+                    }}
+                  >
+                    <Share2 size={16} />
+                    {t("Share", "مشاركة")}
+                  </button>
+                </div>
+                <p className="fine-print">{t("Created on your device. Nothing was uploaded.", "أُنشئت على جهازك. لم يُرفع أي شيء.")}</p>
+              </div>
             )}
             {modal === "new-business" && (
               <>

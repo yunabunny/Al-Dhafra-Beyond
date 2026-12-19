@@ -45,6 +45,7 @@ export type Place = {
   lng?: number;
 };
 export type Stamp = {
+  ambassadorId?: string;
   id: string;
   placeId: string;
   businessId?: string;
