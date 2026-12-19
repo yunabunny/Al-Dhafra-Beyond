@@ -92,41 +92,6 @@ export async function makePostcard({ locale, encounters, trailsDone, photo }: Po
   }
   ctx.restore();
 
-  ctx.direction = isAr ? "rtl" : "ltr";
-  const x0 = isAr ? W - 90 : 90;
-  ctx.textAlign = isAr ? "right" : "left";
-  ctx.fillStyle = ink;
-  ctx.font = isAr ? `700 60px 'Noto Kufi Arabic', 'Noto Sans Arabic', sans-serif` : `600 76px 'Fraunces', Georgia, serif`;
-  ctx.fillText(isAr ? "الأماكن تُظهر." : "Places show.", x0, 800);
-  ctx.fillStyle = "#A9512F";
-  ctx.fillText(isAr ? "والناس يروون." : "People tell.", x0, 875);
-
-  ctx.fillStyle = green;
-  ctx.font = font(700, 30);
-  const n = encounters.length;
-  ctx.fillText(
-    isAr ? `${n} ${n === 1 ? "لقاء" : "لقاءات"} في الظفرة` : `${n} encounter${n === 1 ? "" : "s"} in Al Dhafra`,
-    x0,
-    940,
-  );
-
-  ctx.fillStyle = ink;
-  ctx.font = font(500, 28);
-  encounters.slice(0, 5).forEach((e, i) => {
-    const line = e.with ? (isAr ? `${e.title} — مع ${e.with}` : `${e.title} — with ${e.with}`) : e.title;
-    ctx.fillText(`•  ${line}`, x0, 995 + i * 44);
-  });
-  if (n > 5) {
-    ctx.fillStyle = "#77746C";
-    ctx.fillText(isAr ? `و${n - 5} أخرى` : `and ${n - 5} more`, x0, 995 + 5 * 44);
-  }
-
-  if (trailsDone.length) {
-    ctx.fillStyle = gold;
-    ctx.font = font(700, 26);
-    ctx.fillText((isAr ? "مسارات مكتملة: " : "Trails completed: ") + trailsDone.join(isAr ? "، " : ", "), x0, 1240);
-  }
-
   // Dune horizon along the bottom edge
   ctx.save();
   ctx.beginPath();
@@ -150,6 +115,44 @@ export async function makePostcard({ locale, encounters, trailsDone, photo }: Po
   ctx.lineTo(0, H);
   ctx.fill();
   ctx.restore();
+
+  ctx.direction = isAr ? "rtl" : "ltr";
+  const x0 = isAr ? W - 90 : 90;
+  ctx.textAlign = isAr ? "right" : "left";
+  ctx.fillStyle = ink;
+  ctx.font = isAr ? `700 60px 'Noto Kufi Arabic', 'Noto Sans Arabic', sans-serif` : `600 76px 'Fraunces', Georgia, serif`;
+  ctx.fillText(isAr ? "الأماكن تُظهر." : "Places show.", x0, 800);
+  ctx.fillStyle = "#A9512F";
+  ctx.fillText(isAr ? "والناس يروون." : "People tell.", x0, 875);
+
+  ctx.fillStyle = green;
+  ctx.font = font(700, 30);
+  const n = encounters.length;
+  ctx.fillText(
+    isAr ? `${n} ${n === 1 ? "لقاء" : "لقاءات"} في الظفرة` : `${n} encounter${n === 1 ? "" : "s"} in Al Dhafra`,
+    x0,
+    940,
+  );
+
+  ctx.fillStyle = ink;
+  ctx.font = font(500, 28);
+  // Four lines fit above the dunes; the rest are summarised so nothing overlaps.
+  const shown = n > 5 ? 4 : n;
+  encounters.slice(0, shown).forEach((e, i) => {
+    const line = e.with ? (isAr ? `${e.title} — مع ${e.with}` : `${e.title} — with ${e.with}`) : e.title;
+    ctx.fillText(`•  ${line}`, x0, 995 + i * 44);
+  });
+  if (n > shown) {
+    ctx.fillStyle = "#77746C";
+    ctx.fillText(isAr ? `و${n - shown} أخرى` : `and ${n - shown} more`, x0, 995 + shown * 44);
+  }
+
+  if (trailsDone.length) {
+    ctx.fillStyle = "#7A3A22";
+    ctx.font = font(700, 26);
+    ctx.fillText((isAr ? "مسارات مكتملة: " : "Trails completed: ") + trailsDone.join(isAr ? "، " : ", "), x0, 1232);
+  }
+
 
   ctx.direction = "ltr";
   ctx.textAlign = "center";
